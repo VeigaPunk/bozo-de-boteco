@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_title">Chamar para a mesa</string>
+    <string name="bad_invite">Esse convite não tem um código de sala válido.</string>
+    <string name="switch_title">Entrar na sala %1$s?</string>
+    <string name="switch_text">Você sai da mesa em que está agora.</string>
+    <string name="switch_join">Entrar</string>
+    <string name="switch_stay">Ficar</string>
+    <string name="no_app">Nenhum app abre esse link.</string>
+    <string name="room_channel">Mesa aberta</string>
+    <string name="room_host">Dono da sala %1$s</string>
+    <string name="room_guest">Na sala %1$s</string>
+    <string name="room_text">O Bozó continua conectado enquanto você usa outro app.</string>
+</resources>

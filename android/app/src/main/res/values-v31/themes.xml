@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Table yellow from the first frame, until the page paints. -->
+    <style name="Theme.Bozo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/mesa</item>
+        <item name="android:colorBackground">@color/mesa</item>
+        <item name="android:colorPrimary">@color/mesa</item>
+        <item name="android:colorAccent">@color/tinta</item>
+        <item name="android:statusBarColor">@color/mesa</item>
+        <item name="android:navigationBarColor">@color/mesa</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowSplashScreenBackground">@color/mesa</item>
+    </style>
+</resources>

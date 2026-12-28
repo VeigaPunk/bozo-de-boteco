@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Bozó de Boteco</string>
+    <string name="share_title">Invite to the table</string>
+    <string name="bad_invite">That invite link has no valid room code.</string>
+    <string name="switch_title">Join room %1$s?</string>
+    <string name="switch_text">This leaves the table you are at now.</string>
+    <string name="switch_join">Join</string>
+    <string name="switch_stay">Stay</string>
+    <string name="no_app">No app can open this link.</string>
+    <string name="room_channel">Live table</string>
+    <string name="room_host">Hosting room %1$s</string>
+    <string name="room_guest">In room %1$s</string>
+    <string name="room_text">Bozó stays connected while you use another app.</string>
+</resources>

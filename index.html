@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Bozó de Boteco</title>
+<meta name="description" content="Bozó, o jogo de dados do boteco brasileiro: cinco dados, um copo de couro e a cartela. Jogue contra a casa, na mesma mesa passando o celular, ou abra uma sala e chame os amigos.">
+<meta name="theme-color" content="#f2b51d">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/bungee-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="src/app.js"></script>
+</head>
+<body>
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="couro" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#4a2512"/><stop offset=".22" stop-color="#8a4a22"/><stop offset=".5" stop-color="#a55f2e"/><stop offset=".8" stop-color="#7a3f1c"/><stop offset="1" stop-color="#43200f"/>
+    </linearGradient>
+    <symbol id="copo" viewBox="0 0 120 130">
+      <ellipse cx="60" cy="121" rx="34" ry="7" fill="#2b150a"/>
+      <path d="M14 14 L26 120 Q60 130 94 120 L106 14 Z" fill="url(#couro)" stroke="#2b150a" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M21 34 Q60 44 99 34" fill="none" stroke="#e9c48a" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+      <path d="M27 104 Q60 114 93 104" fill="none" stroke="#e9c48a" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/>
+      <path d="M60 46 L60 100" fill="none" stroke="#e9c48a" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round" opacity=".75"/>
+      <ellipse cx="60" cy="14" rx="46" ry="9" fill="#2b150a" stroke="#2b150a" stroke-width="3"/>
+      <ellipse cx="60" cy="13" rx="42" ry="6.5" fill="#150a05"/>
+      <path d="M22 13 Q60 4 98 13" fill="none" stroke="#c98a4d" stroke-width="2.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="jogo-da-velha" viewBox="0 0 300 300" preserveAspectRatio="none">
+      <path d="M101 6 C99 80 103 150 100 222 S102 280 100 295" /><path d="M200 5 C202 70 198 160 201 230 S199 282 200 296" />
+      <path d="M6 100 C70 98 160 103 230 100 S282 101 295 99" /><path d="M5 200 C80 202 150 198 222 201 S284 199 296 200" />
+    </symbol>
+    <symbol id="risco" viewBox="0 0 40 40"><path d="M7 8 C15 15 25 26 33 33 M33 7 C25 14 14 26 6 34"/></symbol>
+    <symbol id="circulo" viewBox="0 0 60 40" preserveAspectRatio="none"><path d="M30 4 C48 3 57 12 56 21 C55 32 42 37 28 36 C13 35 4 28 5 18 C6 9 18 3 35 5"/></symbol>
+  </defs>
+</svg>
+
+<main id="app" data-screen="title">
+
+  <section id="title" class="screen" aria-labelledby="logo">
+    <div class="azulejo" aria-hidden="true"></div>
+    <header class="masthead">
+      <svg class="hero-cup" viewBox="0 0 120 130" aria-hidden="true"><use href="#copo"/></svg>
+      <h1 id="logo"><span class="bozo">Bozó</span><span class="de">de boteco</span></h1>
+      <p class="tag" data-t="tagline"></p>
+    </header>
+    <nav class="menu" aria-label="Menu">
+      <button class="btn primary big" id="go-resume" hidden></button>
+      <button class="btn primary big" id="go-solo" data-t="playSolo"></button>
+      <button class="btn dark big" id="go-mesa" data-t="playMesa"></button>
+      <div class="pair" id="room-entry">
+        <button class="btn" id="go-host" data-t="createRoom"></button>
+        <button class="btn" id="go-join" data-t="joinRoom"></button>
+      </div>
+      <button class="btn link" id="go-rules" data-t="howTo"></button>
+    </nav>
+    <footer class="foot">
+      <div class="toggles">
+        <button class="chip" id="tg-sound" aria-pressed="true"></button>
+        <button class="chip" id="tg-lang"></button>
+        <a class="chip" id="get-app" href="app/" data-t="getApp"></a>
+      </div>
+      <a class="afiliado" id="aff-title" target="_blank" rel="noopener sponsored"><b data-t="affTitle"></b><span data-t="affNote"></span></a>
+      <p class="tiny"><span id="version"></span> · <a href="https://github.com/VeigaPunk/bozo-de-boteco" target="_blank" rel="noopener">GitHub</a></p>
+    </footer>
+  </section>
+
+  <section id="setup" class="screen" aria-labelledby="setup-h">
+    <header class="bar"><button class="icon back" data-back aria-label="Voltar"></button><h2 id="setup-h"></h2><span></span></header>
+    <div class="scroll">
+      <ol id="setup-seats" class="roster"></ol>
+      <button class="btn dashed" id="setup-add" data-t="addPlayer"></button>
+      <h3 data-t="tableRules"></h3>
+      <div class="rules-opts" id="setup-opts"></div>
+    </div>
+    <footer class="actions"><button class="btn primary big" id="setup-start" data-t="start"></button></footer>
+  </section>
+
+  <section id="join" class="screen" aria-labelledby="join-h">
+    <header class="bar"><button class="icon back" data-back aria-label="Voltar"></button><h2 id="join-h"></h2><span></span></header>
+    <div class="scroll">
+      <label class="field"><span data-t="yourName"></span><input id="join-name" maxlength="14" autocomplete="nickname" enterkeyhint="next"></label>
+      <label class="field" id="join-code-field"><span data-t="roomCode"></span><input id="join-code" maxlength="80" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="ABC234"></label>
+      <p class="note" id="join-note" role="status"></p>
+      <a class="btn link" id="join-open-app" hidden data-t="openInApp"></a>
+    </div>
+    <footer class="actions"><button class="btn primary big" id="join-go"></button></footer>
+  </section>
+
+  <section id="lobby" class="screen" aria-labelledby="lobby-h">
+    <header class="bar"><button class="icon back" data-back aria-label="Sair"></button><h2 id="lobby-h" data-t="room"></h2><span></span></header>
+    <div class="scroll">
+      <div class="ticket">
+        <span class="lbl" data-t="roomCode"></span>
+        <b id="lobby-code" class="code"></b>
+        <div class="pair"><button class="btn dark" id="lobby-share" data-t="share"></button><button class="btn dark" id="lobby-copy" data-t="copyLink"></button></div>
+        <p class="tiny" id="lobby-hint" data-t="roomHint"></p>
+      </div>
+      <h3 data-t="atTheTable"></h3>
+      <ol id="lobby-people" class="roster"></ol>
+      <div id="lobby-host-opts">
+        <h3 data-t="tableRules"></h3>
+        <div class="rules-opts" id="lobby-opts"></div>
+      </div>
+      <p class="note" id="lobby-note" role="status"></p>
+    </div>
+    <footer class="actions"><button class="btn primary big" id="lobby-start"></button></footer>
+  </section>
+
+  <section id="table" class="screen" aria-label="Mesa">
+    <header class="bar">
+      <button class="icon menu" id="menu-btn" aria-label="Menu"></button>
+      <p class="round" id="round"></p>
+      <button class="chip" id="placar-btn" data-t="scores"></button>
+    </header>
+    <ol id="seats" class="seats"></ol>
+    <div class="comanda" id="card">
+      <div class="comanda-head"><span id="card-whose"></span><span class="total"><span data-t="total"></span> <b id="card-total">0</b></span></div>
+      <div class="grid" id="grid">
+        <svg class="hash" aria-hidden="true"><use href="#jogo-da-velha"/></svg>
+      </div>
+      <div class="general-row" id="general-row"></div>
+    </div>
+    <div class="mesa" id="mesa">
+      <p class="status" id="status" role="status"></p>
+      <button class="cup" id="cup" aria-label="Copo"><svg viewBox="0 0 120 130"><use href="#copo"/></svg></button>
+      <div class="dice" id="dice"></div>
+      <div class="banner" id="banner" aria-live="polite"></div>
+    </div>
+    <footer class="actions" id="actions">
+      <button class="btn dark" id="act-alt"></button>
+      <button class="btn primary" id="act-main"></button>
+      <p class="waiting" id="waiting"></p>
+    </footer>
+  </section>
+
+  <section id="over" class="screen" aria-labelledby="over-h">
+    <div class="azulejo" aria-hidden="true"></div>
+    <div class="scroll">
+      <p class="kicker" data-t="finalScore"></p>
+      <h2 id="over-h"></h2>
+      <p class="quip" id="over-quip"></p>
+      <ol id="over-rank" class="rank"></ol>
+      <a class="afiliado" id="aff-over" target="_blank" rel="noopener sponsored"><b data-t="affTitle"></b><span data-t="affNote"></span></a>
+    </div>
+    <footer class="actions col">
+      <button class="btn primary big" id="over-again"></button>
+      <div class="pair"><button class="btn dark" id="over-cards" data-t="seeCards"></button><button class="btn dark" id="over-share" data-t="shareResult"></button></div>
+      <button class="btn link" id="over-leave" data-t="leave"></button>
+    </footer>
+  </section>
+
+  <div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+    <div class="sheet-card">
+      <header><h2 id="sheet-h"></h2><button class="icon close" id="sheet-close" aria-label="Fechar"></button></header>
+      <div class="sheet-body" id="sheet-body"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</main>
+<noscript><p style="padding:2rem;font-family:sans-serif">O Bozó de Boteco precisa de JavaScript.</p></noscript>
+</body>
+</html>

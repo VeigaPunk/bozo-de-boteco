@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- The yellow bar table, with a ring where the cup stood. -->
+    <path android:pathData="M0,0 H108 V108 H0 Z" android:fillColor="#FFF2B51D" />
+    <path android:pathData="M16,54 a38,38 0 1 0 76,0 a38,38 0 1 0 -76,0 Z" android:strokeColor="#FFD6950A" android:strokeWidth="5" />
+</vector>

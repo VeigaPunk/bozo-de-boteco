@@ -1,0 +1,6 @@
+node_modules/
+*.p12
+*.jks
+*.keystore
+signing.properties
+.DS_Store
