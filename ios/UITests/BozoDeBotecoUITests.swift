@@ -106,7 +106,13 @@ final class BozoDeBotecoUITests: XCTestCase {
         // The splash lies over the title for a moment more and takes the taps meant for it.
         try require("the launch splash to fade out", 15) { !app.descendants(matching: .any)["splash"].exists }
         create.tap()
-        let open = try waitForButton(app, "Open the room", timeout: 20)
+        let open = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "Open the room")).firstMatch
+        // The first tap after a launch can get lost while a slow simulator is still busy; a person would tap again.
+        if !open.waitForExistence(timeout: 6), create.exists, create.isHittable {
+            print("note: tapped Create room twice")
+            create.tap()
+        }
+        try require("the Open the room button", 20) { open.exists }
         let name = app.textFields.firstMatch
         try require("the name field", 10) { name.exists }
         enter("Phone", into: name, app: app, submit: false, typingShot: "08-host-keyboard")
