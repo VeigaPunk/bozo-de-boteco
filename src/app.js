@@ -24,7 +24,7 @@ const pace = ms => (reduced ? Math.min(ms, 60) : ms);
 const store = {
   get(key, fallback) { try { const v = localStorage.getItem('bozo.' + key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
   set(key, value) { if (stage) return; try { localStorage.setItem('bozo.' + key, JSON.stringify(value)); } catch { /* private mode: nothing is kept */ } },
-  del(key) { try { localStorage.removeItem('bozo.' + key); } catch { /* same */ } },
+  del(key) { if (stage) return; try { localStorage.removeItem('bozo.' + key); } catch { /* same */ } },
 };
 const prefs = Object.assign({ sound: true, lang: null, name: '', opts: { baixo: true, generalWins: false }, bots: 1 }, store.get('prefs', {}));
 const savePrefs = () => store.set('prefs', prefs);
@@ -51,6 +51,14 @@ let busy = false;     // an animation is running: no input
 let fresh = null;     // the box just written, for its animation
 const queue = [];
 let draining = false, autoTimer = 0, bannerTimer = 0, toastTimer = 0;
+// Grows whenever the table on screen is replaced or left. An animation that started before stops at its next
+// pause instead of drawing the old table over the new one.
+let epoch = 0;
+const STALE = Symbol('stale');
+const step = async ms => { const mine = epoch; await sleep(ms); if (mine !== epoch) throw STALE; };
+let roomTry = 0;      // each attempt to open or join a room; leaving the screen abandons the one in flight
+let pending = null;   // a guest's action on its way to the host: { at, timer }
+let heldSent = null;  // the holds a guest last asked for, until the host's table shows them
 
 // ---------------------------------------------------------------- small pieces of the page
 
@@ -75,6 +83,20 @@ function banner(text, kind = '', ms = 1400) {
   box.className = 'banner on ' + kind;
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => { box.className = 'banner'; }, ms);
+}
+
+// Forgets the table on screen and whatever was moving on it.
+function clearTable() {
+  epoch++;
+  queue.length = 0; shown = null; busy = false; draining = false; fresh = null;
+  app.viewSeat = null; app.pick = null;
+  clearTimeout(autoTimer); clearTimeout(bannerTimer);
+  if (pending) clearTimeout(pending.timer);
+  pending = null; heldSent = null;
+  el('banner').className = 'banner';
+  el('card').classList.remove('swap-out', 'swap-in');
+  el('mesa').classList.remove('thud');
+  for (const d of document.querySelectorAll('#dice .die')) d.classList.remove('flip');
 }
 
 function openSheet(name, title, html, wire) {
@@ -196,9 +218,7 @@ const rotate = list => [...list.slice(1), list[0]];
 // Puts a table on screen from scratch (a new table, a resumed one, a room's first view).
 function enter(session, state) {
   app.session = session;
-  queue.length = 0; shown = null; busy = false; fresh = null;
-  app.viewSeat = null; app.pick = null;
-  clearTimeout(autoTimer);
+  clearTable();
   show(state.phase === 'over' ? 'over' : 'table');
   shown = state;
   if (state.phase === 'over') paintOver(); else { paint(); settle(); }
@@ -212,10 +232,13 @@ async function openRoom() {
   const name = L.cleanName(el('join-name').value, lang() === 'pt' ? 'Anfitrião' : 'Host');
   prefs.name = name; savePrefs();
   const note = el('join-note'), go = el('join-go');
+  const mine = ++roomTry;
   go.disabled = true; note.textContent = t('opening');
   const host = createHost({ hostName: name, settings: { bots: 0, ...prefs.opts }, now: () => Date.now(), random });
   try {
     const net = await hostRoom({ attach: ch => host.attach(ch) });
+    // Back was pressed while the room was opening: nobody is waiting for it any more.
+    if (mine !== roomTry) { host.close(); net.close(); return; }
     const session = {
       kind: 'host', host, code: net.code, net,
       get state() { return host.state; },
@@ -233,13 +256,13 @@ async function openRoom() {
       if (room.mode === 'table') {
         if (room.game !== game) { game = room.game; enter(session, host.state); }
         else push(host.state);
-      } else { game = room.game; clearTimeout(autoTimer); queue.length = 0; shown = null; show('lobby'); paintLobby(); }
+      } else { game = room.game; clearTable(); show('lobby'); paintLobby(); }
     };
     app.session = session;
     show('lobby'); paintLobby();
   } catch (e) {
-    note.textContent = failureText(e, 'host');
-  } finally { go.disabled = false; }
+    if (mine === roomTry) note.textContent = failureText(e, 'host');
+  } finally { if (mine === roomTry) go.disabled = false; }
 }
 
 async function enterRoom() {
@@ -248,10 +271,12 @@ async function enterRoom() {
   if (parsed.error) { note.textContent = t({ empty: 'errEmpty', link: 'errLink', format: 'errFormat' }[parsed.error]); return; }
   const name = L.cleanName(el('join-name').value, lang() === 'pt' ? 'Visitante' : 'Guest');
   prefs.name = name; savePrefs();
+  const mine = ++roomTry;
   go.disabled = true; note.textContent = t('joining');
   try {
     let guest = null;
     const channel = await joinRoom({ code: parsed.code, onText: text => guest?.receive(text), onClose: () => guest?.dropped() });
+    if (mine !== roomTry) { channel.close(); return; }
     guest = createGuest({ channel, name, resume: store.get(guestKey(parsed.code), null), now: () => Date.now() });
     const session = {
       kind: 'guest', guest, code: parsed.code,
@@ -273,14 +298,21 @@ async function enterRoom() {
       if (room.mode === 'table') {
         if (room.game !== game || !shown) { game = room.game; enter(session, room.table); }
         else push(room.table);
-      } else { game = room.game; queue.length = 0; shown = null; show('lobby'); paintLobby(); }
+      } else { game = room.game; clearTable(); show('lobby'); paintLobby(); }
     };
     app.session = session;
     guest.start();
-    note.textContent = '';
+    // "Entrando…" stays, with the button off, until the host's first answer puts the room on screen.
   } catch (e) {
-    note.textContent = failureText(e, 'guest');
-  } finally { go.disabled = false; }
+    if (mine === roomTry) { note.textContent = failureText(e, 'guest'); go.disabled = false; }
+  }
+}
+
+// Abandons a room that is still being opened or joined (Back on the name screen).
+function dropRoomTry() {
+  roomTry++;
+  const session = app.session;
+  if (session && (app.screen === 'join' || app.screen === 'title')) { app.session = null; try { session.leave(); } catch { /* already gone */ } }
 }
 
 function failureText(e, role) {
@@ -293,7 +325,7 @@ function failureText(e, role) {
 
 function roomEnded(guest) {
   if (guest.reason === 'left') return;
-  app.session = null; queue.length = 0; shown = null; clearTimeout(autoTimer);
+  app.session = null; clearTable();
   const refused = { full: 'errFull', version: 'errVersion', replaced: 'errReplaced' }[guest.reason];
   const lost = guest.reason === 'lost';
   show('title');
@@ -323,7 +355,9 @@ function paintLobby() {
 }
 
 function openJoin(mode, code = '') {
+  dropRoomTry();
   app.joinMode = mode;
+  el('join-go').disabled = false;
   el('join-h').textContent = t(mode === 'host' ? 'hostTitle' : 'joinTitle');
   el('join-go').textContent = t(mode === 'host' ? 'hostGo' : 'joinGo');
   el('join-code-field').hidden = mode === 'host';
@@ -347,6 +381,12 @@ const myTurn = s => !!(app.session && s && s.phase === 'play' && app.session.con
 const mineCount = s => s.seats.filter((_, i) => app.session.controls(i)).length;
 const seatLabel = (s, i) => (app.session.controls(i) && mineCount(s) === 1 ? t('turnYours') : t('turnOf', { name: s.seats[i].name }));
 
+// A name in two parts, so that a tight seat can shorten "Jogador 2" to "Jog… 2" and keep the number.
+function nameParts(name) {
+  const m = /^(.*\S)(\s*\d{1,2})$/.exec(name);
+  return m && m[1].length > 3 ? `<span class="nh">${esc(m[1])}</span><span class="nt">${esc(m[2])}</span>` : `<span class="nh">${esc(name)}</span>`;
+}
+
 function buildTable() {
   const box = b => `<button class="box" data-box="${b}"><span class="bn">${BOX_NAMES[b]}</span><span class="bv"></span><svg class="x" aria-hidden="true"><use href="#risco"/></svg><svg class="ring" aria-hidden="true"><use href="#circulo"/></svg><span class="tag"></span></button>`;
   el('grid').insertAdjacentHTML('beforeend', L.GRID.flat().map(box).join(''));
@@ -358,12 +398,12 @@ function paint() {
   const s = shown;
   if (!s || app.screen !== 'table') return;
   const turn = s.turn, view = app.viewSeat ?? turn;
-  const mine = myTurn(s), live = mine && !busy;
+  const mine = myTurn(s), live = mine && !busy && !pending;
   el('round').textContent = t('round', { n: L.roundOf(s) });
 
   el('seats').innerHTML = s.seats.map((x, i) => `
     <li><button class="seat${i === turn ? ' on' : ''}${i === view ? ' viewing' : ''}${x.away ? ' away' : ''}${x.kind === 'bot' ? ' bot' : ''}" data-seat="${i}">
-      <span class="nm">${esc(x.name)}</span><b class="tot">${L.totalOf(x.card)}</b><span class="prog" data-n="${L.filledOf(x.card)}"><i></i></span>
+      <span class="nm">${nameParts(x.name)}</span><b class="tot">${L.totalOf(x.card)}</b><span class="prog" data-n="${L.filledOf(x.card)}"><i></i></span>
     </button></li>`).join('');
   el('seats').dataset.count = s.seats.length;
 
@@ -428,7 +468,7 @@ function paint() {
     btn.hidden = !spec;
     if (!spec) return;
     btn.textContent = spec.label;
-    btn.disabled = !!spec.off || busy;
+    btn.disabled = !!spec.off || busy || !!pending;
     btn.classList.toggle('red', !!spec.red);
     btn.onclick = spec.run || null;
   };
@@ -443,30 +483,44 @@ function paint() {
 }
 
 function act(action) {
-  if (busy || !app.session || !myTurn(shown)) return;
+  if (busy || pending || !app.session || !myTurn(shown)) return;
   sfx.unlock();
   if (action.type === 'mark') app.pick = null;
-  app.session.act(action);
+  if (app.session.kind !== 'guest') { app.session.act(action); return; }
+  // A guest's table only changes when the host answers. Until then a second tap must not turn into a second
+  // throw, and taps on two dice in a row must both count.
+  if (!app.session.act(action)) return;
+  if (action.type === 'hold') { heldSent = { turn: shown.turn, throws: shown.throws, held: [...action.held], at: Date.now() }; return; }
+  pending = { timer: setTimeout(() => { pending = null; paint(); }, 2500) };
+  paint();
+}
+
+// The holds to start from when a die is tapped: for a guest, the ones just asked for if the host has not answered yet.
+function heldNow() {
+  const h = heldSent;
+  if (h && shown && h.turn === shown.turn && h.throws === shown.throws && Date.now() - h.at < 2000) return h.held;
+  return shown.held;
 }
 
 // ---------------------------------------------------------------- the table: getting from one state to the next
 
 function push(state) {
   if (!state) return;
+  if (pending && state.last?.type !== 'hold') { clearTimeout(pending.timer); pending = null; }
   queue.push(state);
   if (!draining) drain();
 }
 
 async function drain() {
+  const mine = epoch;
   draining = true;
   clearTimeout(autoTimer);
   while (queue.length) {
     const next = queue.shift();
-    const session = app.session;
     // Far behind (a phone that slept): catch up without the show.
     const quick = queue.length > 3 || !shown || app.screen !== 'table';
-    try { await transition(shown, next, quick); } catch (e) { console.error(e); }
-    if (app.session !== session) { draining = false; return; }
+    try { await transition(shown, next, quick); } catch (e) { if (e !== STALE) console.error(e); }
+    if (mine !== epoch) return;      // another table took the screen meanwhile: the flags are its own now
     shown = next;
     if (next.phase === 'over') { queue.length = 0; break; }
   }
@@ -502,12 +556,12 @@ async function transition(prev, next, quick) {
   if (last.type === 'shake') {
     cup.className = 'cup shaking';
     sfx.play('rattle', 600);
-    await sleep(pace(640));
+    await step(pace(640));
     cup.className = 'cup down';
-    await sleep(pace(150));
+    await step(pace(150));
     sfx.play('slam'); sfx.buzz(25);
     el('mesa').classList.add('thud');
-    await sleep(pace(220));
+    await step(pace(220));
     el('mesa').classList.remove('thud');
     return;
   }
@@ -517,15 +571,15 @@ async function transition(prev, next, quick) {
       // Dice back into the cup, shake, and down on the table.
       for (const i of last.thrown) { dice[i].classList.add('in-cup'); dice[i].classList.remove('held'); }
       cup.className = 'cup gather';
-      await sleep(pace(230));
+      await step(pace(230));
       cup.className = 'cup shaking';
       sfx.play('rattle', 560);
-      await sleep(pace(600));
+      await step(pace(600));
       cup.className = 'cup down';
-      await sleep(pace(150));
+      await step(pace(150));
       sfx.play('slam'); sfx.buzz(25);
       el('mesa').classList.add('thud');
-      await sleep(pace(260));
+      await step(pace(260));
       el('mesa').classList.remove('thud');
     }
     // The cup comes up.
@@ -534,17 +588,17 @@ async function transition(prev, next, quick) {
     cup.className = 'cup parked';
     for (const i of last.thrown) dice[i].classList.remove('in-cup');
     el('mesa').dataset.throws = next.throws;
-    await sleep(pace(480));
+    await step(pace(480));
     if (last.baixo) {
       banner(t('baixoBanner'), 'baixo', 1500);
-      await sleep(pace(420));
+      await step(pace(420));
       for (const i of last.thrown) dice[i].classList.add('flip');
-      await sleep(pace(210));
+      await step(pace(210));
       for (const i of last.thrown) dice[i].dataset.v = next.dice[i];
       sfx.play('tap');
-      await sleep(pace(260));
+      await step(pace(260));
       for (const i of last.thrown) dice[i].classList.remove('flip');
-      await sleep(pace(300));
+      await step(pace(300));
     }
     const combo = L.comboOf(next.dice);
     const open = combo && next.seats[next.turn].card[combo] === null;
@@ -553,7 +607,7 @@ async function transition(prev, next, quick) {
       banner(BOX_NAMES[combo].toUpperCase() + '!' + (boca ? ' ' + t('bocaBanner') : ''), combo === 'general' ? 'big gold' : boca ? 'gold' : '', 1500);
       sfx.play(combo === 'general' ? 'general' : boca ? 'boca' : 'combo');
       sfx.buzz(combo === 'general' ? [40, 60, 40, 60, 120] : 40);
-      await sleep(pace(650));
+      await step(pace(650));
     }
     return;
   }
@@ -562,7 +616,7 @@ async function transition(prev, next, quick) {
     const more = next.held.filter(Boolean).length > prev.held.filter(Boolean).length;
     sfx.play(more ? 'hold' : 'release');
     // A person's own tap needs no pause; the house's choice is shown for a moment.
-    if (!app.session.controls(next.turn)) { shown = next; paint(); await sleep(pace(350)); }
+    if (!app.session.controls(next.turn)) { shown = next; paint(); await step(pace(350)); }
     return;
   }
 
@@ -577,14 +631,14 @@ async function transition(prev, next, quick) {
       ? t('marked', { name: seat.name, pts: last.points, box: BOX_NAMES[last.box] })
       : t('scratched', { name: seat.name, box: BOX_NAMES[last.box] });
     if (last.sudden) { banner(t('suddenWin'), 'big gold', 2200); sfx.play('general'); }
-    await sleep(pace(stage ? 1250 : 1050));
+    await step(pace(stage ? 1250 : 1050));
     fresh = null; app.viewSeat = null;
-    if (next.phase === 'over') { await sleep(pace(350)); return; }
+    if (next.phase === 'over') { await step(pace(350)); return; }
     // Next player: the card changes hands.
     const card = el('card');
     card.classList.add('swap-out');
     for (const d of dice) { d.classList.add('in-cup'); d.classList.remove('held'); }
-    await sleep(pace(200));
+    await step(pace(200));
     shown = next;
     paint();
     card.classList.remove('swap-out');
@@ -593,7 +647,7 @@ async function transition(prev, next, quick) {
     const passing = next.turn !== last.seat && app.session.controls(next.turn) && mineCount(next) > 1;
     if (passing) banner(t('passTo', { name: next.seats[next.turn].name }), 'pass', 1500);
     else if (app.session.controls(next.turn) && next.seats.length > 1 && next.turn !== last.seat) banner(seatLabel(next, next.turn), 'pass', 1100);
-    await sleep(pace(passing ? 900 : 300));
+    await step(pace(passing ? 900 : 300));
     card.classList.remove('swap-in');
   }
 }
@@ -603,14 +657,15 @@ async function transition(prev, next, quick) {
 function paintOver() {
   const s = shown, session = app.session;
   if (!s || !session) return;
-  const order = s.seats.map((x, i) => ({ i, name: x.name, total: L.totalOf(x.card), win: s.winners.includes(i), mine: session.controls(i) }))
+  const order = s.seats.map((x, i) => ({ i, name: x.name, total: L.totalOf(x.card), win: s.winners.includes(i), mine: session.controls(i) && mineCount(s) === 1 }))
     .sort((a, b) => b.win - a.win || b.total - a.total);
-  const iWon = order.some(x => x.win && x.mine) && mineCount(s) === 1;
+  const iWon = order.some(x => x.win && x.mine);
   const tie = s.winners.length > 1;
   el('over-h').textContent = tie ? t('tie') : iWon ? t('youWin') : t('wins', { name: s.seats[s.winners[0]].name });
   const loser = order[order.length - 1];
   el('over-quip').textContent = s.last?.sudden ? t('suddenWin') : tie && s.winners.length === s.seats.length ? t('quipTie')
     : session.kind === 'solo' && !iWon ? t('quipSolo') : t('quipLoser', { name: loser.name });
+  el('over-rank').dataset.count = order.length;
   el('over-rank').innerHTML = order.map((x, k) => `
     <li class="${x.win ? 'win' : ''}${x.mine ? ' mine' : ''}"><span class="pos">${x.win ? '★' : k + 1 + 'º'}</span><span class="who">${esc(x.name)}</span><b>${x.total}</b><small>${esc(t('pts'))}</small></li>`).join('');
   const again = el('over-again');
@@ -618,7 +673,7 @@ function paintOver() {
   again.textContent = isGuest ? t('waitHost', { name: session.guest.room?.people.find(p => p.host)?.name || '' }) : t('playAgain');
   again.disabled = isGuest;
   el('over-leave').textContent = t(session.kind === 'host' ? 'closeRoom' : session.kind === 'guest' ? 'leaveRoom' : 'backToMenu');
-  sfx.play(iWon || session.kind === 'mesa' || tie ? 'win' : order.some(x => x.win && x.mine) ? 'win' : 'lose');
+  sfx.play(iWon || session.kind === 'mesa' || tie ? 'win' : 'lose');
   if (session.kind === 'solo' || session.kind === 'mesa') store.del('table');
 }
 
@@ -634,13 +689,13 @@ function resultText() {
 // ---------------------------------------------------------------- sheets
 
 function placarHtml(s) {
-  const cols = s.seats.map((x, i) => `<th class="${i === s.turn && s.phase === 'play' ? 'on' : ''}">${esc(x.name)}</th>`).join('');
-  const rows = L.BOXES.map(b => `<tr><th>${BOX_NAMES[b]}</th>${s.seats.map(x => {
+  const cols = s.seats.map((x, i) => `<th scope="col" class="${i === s.turn && s.phase === 'play' ? 'on' : ''}"><span>${esc(x.name)}</span></th>`).join('');
+  const rows = L.BOXES.map(b => `<tr><th scope="row">${BOX_NAMES[b]}</th>${s.seats.map(x => {
     const v = x.card[b];
     return `<td class="${v === 0 ? 'x' : ''}">${v === null ? '' : v === 0 ? '✕' : v}</td>`;
   }).join('')}</tr>`).join('');
   const totals = s.seats.map(x => `<td>${L.totalOf(x.card)}</td>`).join('');
-  return `<div class="placar-wrap"><table class="placar"><thead><tr><th></th>${cols}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th>${esc(t('total'))}</th>${totals}</tr></tfoot></table></div>`;
+  return `<div class="placar-wrap"><table class="placar" data-count="${s.seats.length}"><thead><tr><th></th>${cols}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th scope="row">${esc(t('total'))}</th>${totals}</tr></tfoot></table></div>`;
 }
 
 function openMenu() {
@@ -663,8 +718,7 @@ function askLeave() {
 function leave() {
   const session = app.session;
   app.session = null;
-  clearTimeout(autoTimer);
-  queue.length = 0; shown = null; busy = false;
+  clearTable();
   try { session?.leave(); } catch { /* already gone */ }
   closeSheet();
   show('title');
@@ -683,7 +737,8 @@ function toggleSound() {
 function back() {
   if (app.sheet) { closeSheet(); return true; }
   switch (app.screen) {
-    case 'setup': case 'join': show('title'); return true;
+    case 'join': dropRoomTry(); show('title'); return true;
+    case 'setup': show('title'); return true;
     case 'lobby': askLeave(); return true;
     case 'table': openMenu(); return true;
     case 'over': askLeave(); return true;
@@ -774,7 +829,7 @@ function wire() {
   el('dice').addEventListener('click', e => {
     const d = e.target.closest('.die');
     if (!d || d.disabled || busy || !shown) return;
-    const held = [...shown.held];
+    const held = [...heldNow()];
     held[+d.dataset.i] = !held[+d.dataset.i];
     act({ type: 'hold', held });
   });
