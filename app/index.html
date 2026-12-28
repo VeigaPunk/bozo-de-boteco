@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bozó de Boteco para Android</title>
+<meta name="description" content="Baixe o Bozó de Boteco para Android: o jogo de dados do boteco, com cinco dados, copo de couro e cartela. Um toque para baixar, outro para instalar.">
+<meta name="theme-color" content="#f2b51d">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main class="page">
+  <header class="masthead">
+    <img src="../assets/icon.svg" alt="" width="84" height="84">
+    <h1>Bozó <span>de boteco</span></h1>
+    <p class="tagline">para Android · <span lang="en">for Android</span></p>
+  </header>
+
+  <section id="invite" class="panel" hidden>
+    <h2>Abrir este convite no app</h2>
+    <p class="room">Sala <b id="invite-code"></b></p>
+    <a id="open-app" class="btn primary big">Abrir no app</a>
+    <p id="open-note" role="status" hidden>O app não abriu. Deve ser porque ainda não está instalado: baixe aqui embaixo, instale e toque de novo em Abrir no app.</p>
+    <a id="play-web" href="../">Continuar jogando no navegador</a>
+  </section>
+
+  <section id="get" class="panel">
+    <h2>Baixar</h2>
+    <p>Cinco dados, um copo de couro e a cartela: o jogo de dados do boteco. Jogue contra a casa, na mesma mesa passando o celular, ou abra uma sala e chame os amigos pelo link.</p>
+    <p class="download-row"><a id="download" class="btn primary big" href="https://github.com/VeigaPunk/bozo-de-boteco/raw/downloads/bozo-de-boteco.apk">Baixar o APK</a></p>
+    <p class="small">Android 8.0 ou mais novo. Grátis, sem anúncio e sem cadastro. Menos de 1 MB.</p>
+    <p class="small" lang="en"><b>English:</b> tap the button to download the APK, open the file and allow your browser to install apps when Android asks. The game itself has an English option on its first screen.</p>
+  </section>
+
+  <section id="install" class="panel">
+    <h2>Instalar</h2>
+    <ol>
+      <li>Toque em <b>Baixar o APK</b>. O navegador pode avisar que o arquivo pode fazer mal ao aparelho: é porque o app não vem da Play Store. Pode manter.</li>
+      <li>Abra o arquivo <b>bozo-de-boteco.apk</b> pela notificação de download ou pela pasta Downloads.</li>
+      <li>Se o Android disser que o navegador não pode instalar apps, abra a configuração que ele oferece, ligue <b>Permitir desta fonte</b>, volte e toque em <b>Instalar</b>.</li>
+      <li>Abra o <b>Bozó de Boteco</b> na lista de apps.</li>
+    </ol>
+    <p>Para atualizar, baixe o APK mais novo e instale por cima: seu nome, as regras da mesa e a partida guardada continuam.</p>
+  </section>
+
+  <section id="check" class="panel">
+    <h2>Conferir o arquivo</h2>
+    <p>O certificado de assinatura do app tem este SHA-256:</p>
+    <code id="cert"><span>57c95b6fde121e39ccd8fd1548dbdc5a</span><span>e131172993d42d52fb92485f96a53a18</span></code>
+    <p>Com o Android SDK: <code class="cmd">apksigner verify --print-certs bozo-de-boteco.apk</code></p>
+  </section>
+
+  <a class="afiliado" target="_blank" rel="noopener sponsored" href="https://go.open-design.ai/?utm_source=affiliate&amp;utm_medium=creator&amp;utm_campaign=affiliate_evergreen&amp;utm_content=aff_043&amp;ref=88c238593f8e430784a0777a6ea27868"><b>Apoie o Bozó de Boteco ↗</b><span>Crie sua conta no Open Design por este link. É link de afiliado: o autor do jogo ganha comissão.</span></a>
+
+  <nav class="foot" aria-label="Links">
+    <a href="../">&lsaquo; Jogar no navegador</a>
+    <a href="https://github.com/VeigaPunk/bozo-de-boteco/releases">Todas as versões</a>
+  </nav>
+</main>
+</body>
+</html>

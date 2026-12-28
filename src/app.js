@@ -805,8 +805,14 @@ function wire() {
     rig: faces => rigged.push(...faces),
     state: () => shown, busy: () => busy || draining,
     start: (kind, seats, opts) => beginLocal(kind, L.setup(seats, opts)),
-    act, pick: box => { app.pick = box; paint(); }, show, openSheet, t,
+    act, pick: box => { app.pick = box; paint(); }, show, openSheet, t, sounds: [],
+    // A room's lobby drawn from given people, without a network.
+    lobby(code, people, settings) {
+      app.session = { kind: 'host', code, host: { room: () => ({ mode: 'lobby', game: 0, settings, max: MAX_PEOPLE, people }), settings }, controls: () => false, leave() {} };
+      show('lobby'); paintLobby();
+    },
   });
+  if (stage) sfx.onPlay(name => globalThis.__bozo.sounds.push([name, Math.round(performance.now())]));
 
   show('title');
   const invited = params.get('sala');

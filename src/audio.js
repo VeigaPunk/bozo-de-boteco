@@ -91,7 +91,12 @@ const sounds = {
   lose() { [392, 349.23, 293.66].forEach((f, i) => sounds.pluck(f, i * 0.16, 0.2)); },
 };
 
+// The showcase stage listens here to know when each sound would play.
+let listener = null;
+export function onPlay(fn) { listener = fn; }
+
 export function play(name, ...args) {
+  if (listener) listener(name);
   if (!ready() || ctx.state !== 'running') return;
   try { sounds[name]?.(...args); } catch { /* sound is never worth an error */ }
 }
