@@ -1,0 +1,87 @@
+# XcodeGen spec: `xcodegen generate` writes BozoDeBoteco.xcodeproj (gitignored; CI generates it).
+name: BozoDeBoteco
+options:
+  bundleIdPrefix: io.github.veigapunk
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: pt-BR
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+    # The Android versionName; raise CURRENT_PROJECT_VERSION for every published build so it installs over the last.
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Unsigned device builds (CI passes CODE_SIGNING_ALLOWED=NO, then ad-hoc signs the .app; sideloading tools
+    # re-sign with the player's Apple ID). Simulator builds sign to run locally, no team needed.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: ""
+    "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+targets:
+  BozoDeBoteco:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: App/Sources
+      - path: App/Resources
+      # A folder reference, filled by tools/bundle-web.sh: the game lands at BozoDeBoteco.app/Web/ with its tree intact (LocalServer serves it).
+      - path: Web
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: BozoDeBoteco
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.veigapunk.bozo
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: App/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # XcodeGen's application preset sets "iPhone Developer" at target level; restate the project's choice here.
+        CODE_SIGN_IDENTITY: ""
+        "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-"
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+
+  BozoDeBotecoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: UITests
+    dependencies:
+      - target: BozoDeBoteco
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.veigapunk.bozo.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: BozoDeBoteco
+
+schemes:
+  BozoDeBoteco:
+    build:
+      targets:
+        BozoDeBoteco: all
+        BozoDeBotecoUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - BozoDeBotecoUITests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

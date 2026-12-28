@@ -16,6 +16,12 @@ Abra **<https://veigapunk.github.io/bozo-de-boteco/app/>** no celular e toque em
 - Não pede cadastro e não guarda nada fora do seu aparelho.
 - Assinatura do certificado (SHA-256): `57c95b6fde121e39ccd8fd1548dbdc5ae131172993d42d52fb92485f96a53a18`
 
+## iPhone e iPad
+
+O mesmo jogo, na mesma mesa online, em `ios/` (iOS 16 ou mais novo). Não está na App Store: o arquivo `.ipa` se instala com SideStore, AltStore ou Sideloadly, que o assinam com o seu Apple ID. Com um Apple ID gratuito a assinatura vale 7 dias e o SideStore e o AltStore a renovam.
+
+O GitHub Actions (`.github/workflows/ios.yml`) compila num Mac, confere o `.ipa` e joga uma rodada inteira no simulador de iPhone; o arquivo sai no artefato `bozo-de-boteco-ipa`. Ainda não foi testado num iPhone de verdade. Em segundo plano o iOS mantém uma mesa online por cerca de 30 segundos.
+
 ## Como se joga
 
 Cada jogador tem uma cartela com dez casas. Na sua vez você tem até **três lances**:
