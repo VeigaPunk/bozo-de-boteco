@@ -144,8 +144,14 @@ async function copyText(text, button) {
     try { ok = document.execCommand('copy'); } catch { /* no clipboard at all */ }
     ta.remove();
   }
-  if (ok && button) { const old = button.textContent; button.textContent = t('copied'); setTimeout(() => { button.textContent = old; }, 1400); }
-  else if (ok) toast(t('copied'));
+  if (ok && button) {
+    // The label comes back once, however many times the button was tapped meanwhile.
+    button.dataset.label ??= button.textContent;
+    button.textContent = t('copied');
+    clearTimeout(button.restore);
+    button.restore = setTimeout(() => { button.textContent = button.dataset.label; delete button.dataset.label; }, 1400);
+  }
+  else toast(t(ok ? 'copied' : 'copyFail'));
 }
 
 // ---------------------------------------------------------------- title
@@ -189,7 +195,9 @@ function paintSetup() {
     </li>`).join('');
   el('setup-add').hidden = s.seats.length >= L.MAX_SEATS;
   el('setup-opts').innerHTML = optsHtml(s.opts);
-  el('setup-start').disabled = !s.seats.some(x => x.kind === 'human');
+  const anyone = s.seats.some(x => x.kind === 'human');
+  el('setup-start').disabled = !anyone;
+  el('setup-start').textContent = t(anyone ? 'start' : 'needPerson');
 }
 
 function startLocal() {

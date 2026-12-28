@@ -71,7 +71,7 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 .btn.dark:active:not(:disabled) { box-shadow: 0 1px 0 #000; }
 .btn.red { background: var(--vermelho); color: var(--papel); }
 .btn.dashed { background: transparent; border-style: dashed; box-shadow: none; min-height: 46px; }
-.btn.link { background: none; border-color: transparent; box-shadow: none; min-height: 40px; text-decoration: underline; text-underline-offset: 4px; font: 700 16px var(--text); }
+.btn.link { background: none; border-color: transparent; box-shadow: none; min-height: 44px; padding-block: 6px; text-decoration: underline; text-underline-offset: 4px; font: 700 16px var(--text); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .chip {
   display: inline-flex; align-items: center; min-height: 36px; padding: 6px 12px; border-radius: 99px; text-decoration: none;
@@ -118,7 +118,9 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 #logo .bozo { font: 400 clamp(64px, 23vw, 112px)/.86 var(--display); color: var(--vermelho); text-shadow: 3px 3px 0 var(--cafe), 6px 6px 0 rgba(28, 20, 16, .25); letter-spacing: -.01em; }
 #logo .de { font: 700 clamp(30px, 9.5vw, 44px)/1 var(--hand); color: var(--tinta); transform: rotate(-4deg) translateY(-4px); }
 .tag { max-width: 30ch; font-weight: 700; font-size: 15.5px; margin-top: 4px; }
-.menu { flex: none; display: grid; gap: 12px; padding: 8px 0 4px; }
+.menu { flex: none; display: grid; gap: 12px; padding: 8px 0 2px; }
+/* With a game to go back to, that is the one green button. */
+#go-resume:not([hidden]) + #go-solo { background: var(--papel); color: var(--cafe); }
 .foot { flex: none; display: grid; gap: 8px; justify-items: center; padding-top: 6px; }
 .toggles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .afiliado {
@@ -295,7 +297,7 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 }
 .banner.on { opacity: 1; transform: translateY(-50%) rotate(-5deg) scale(1); animation: stamp .32s cubic-bezier(.2, 1.6, .4, 1); }
 .banner.gold { background: var(--cafe); color: var(--amarelo-luz); border-color: var(--amarelo-luz); }
-.banner.big { font-size: clamp(22px, 7.4vw, 34px); padding: 12px 20px; }
+.banner.big { font-size: clamp(22px, 7.4vw, 34px); padding: 12px 20px; top: 40%; }
 .banner.pass { background: var(--cafe); color: var(--papel); border-color: var(--cafe); transform: translateY(-50%) rotate(-2deg) scale(.6); }
 .banner.pass.on { transform: translateY(-50%) rotate(-2deg) scale(1); }
 .banner.baixo { background: var(--tinta); color: var(--papel); border-color: var(--papel); }
@@ -357,7 +359,7 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 .placar td.x { color: var(--vermelho); font: 700 14px var(--text); }
 .placar tfoot th, .placar tfoot td { border-top: 2.5px solid var(--vermelho); border-bottom: 0; font: 400 17px var(--display); color: var(--cafe); text-align: center; }
 .placar tfoot th { text-align: left; font-size: 12px; }
-.toast { position: absolute; z-index: 30; left: 50%; bottom: 96px; transform: translate(-50%, 12px); padding: 9px 16px; border-radius: 99px; background: var(--cafe); color: var(--papel); font-weight: 700; font-size: 14.5px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; white-space: nowrap; }
+.toast { position: absolute; z-index: 30; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); padding: 9px 16px; border-radius: 99px; background: var(--cafe); color: var(--papel); font-weight: 700; font-size: 14.5px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; white-space: nowrap; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------------------------------------------------------------- motion */
@@ -393,10 +395,18 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
   .foot { gap: 6px; }
   .afiliado { padding: 6px 10px; }
 }
+@container tela (max-height: 640px) {
+  /* One more button on the title (a game to resume): the cup makes room for it. */
+  #title:has(#go-resume:not([hidden])) .hero-cup { display: none; }
+  #title:has(#go-resume:not([hidden])) .btn.big { min-height: 52px; }
+}
 @container tela (max-height: 560px) {
   .hero-cup { display: none; }
   .menu { gap: 8px; }
   .btn.big { min-height: 52px; }
+  #title:has(#go-resume:not([hidden])) .tag { display: none; }
+  #title:has(#go-resume:not([hidden])) .btn.big { min-height: 50px; }
+  #title:has(#go-resume:not([hidden])) .menu { gap: 7px; }
   .kicker { display: none; }
   #over .scroll { gap: 6px; padding-bottom: 6px; }
   .rank[data-count="5"], .rank[data-count="6"] { background: repeating-linear-gradient(transparent 0 32.5px, var(--linha) 32.5px 34px) 0 6px, var(--papel); }
