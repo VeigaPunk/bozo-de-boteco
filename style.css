@@ -79,7 +79,7 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 }
 /* Small controls keep their size on screen and get a 44px touch area. */
 .chip, .roster .kind, .tiny a { position: relative; }
-.chip::after, .roster .kind::after, .tiny a::after { content: ''; position: absolute; inset: -5px -3px; }
+.chip::after, .roster .kind::after, .tiny a::after { content: ''; position: absolute; inset: -8px -4px; }
 .tiny a::after { inset: -14px -8px; }
 .chip:active, .roster .kind:active { filter: brightness(.92); }
 .icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font: 700 26px/1 system-ui, sans-serif; }
@@ -261,7 +261,8 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 .cup.idle.call { animation: invite 1.5s ease-in-out infinite; }
 .cup.parked { transform: translate(calc(-50% + min(38vw, 190px)), 4px) rotate(14deg) scale(.56); }
 .cup.gather { transform: translate(-50%, 4px) rotate(-16deg) scale(1); }
-.cup.shaking { animation: shake .6s linear; }
+.cup.shaking { animation: shake .6s linear forwards; }
+.cup.tipped { transform: translate(-50%, -18px) rotate(110deg); transition: none; }
 .cup.down { transform: translate(-50%, 6px) rotate(180deg) scale(1.04); transition-duration: .15s; transition-timing-function: cubic-bezier(.6, 0, 1, .6); }
 .cup.down.call { animation: knock 1.3s ease-in-out infinite; }
 .dice { grid-row: 3; display: flex; gap: var(--gap); padding: 10px 0 14px; }
@@ -319,6 +320,12 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 .rank[data-count="5"] b, .rank[data-count="6"] b { font-size: 31px; }
 .rank[data-count="5"] .who, .rank[data-count="6"] .who { font-size: 17.5px; }
 #over .afiliado { margin-top: 10px; text-align: left; }
+/* The result lands like a stamp and the names are read out one by one. */
+#over-h { animation: land .45s cubic-bezier(.2, 1.5, .4, 1) both; }
+.quip { animation: fade .3s .3s both; }
+.rank li { animation: row-in .32s .35s both; }
+.rank li:nth-child(2) { animation-delay: .43s; } .rank li:nth-child(3) { animation-delay: .51s; } .rank li:nth-child(4) { animation-delay: .59s; }
+.rank li:nth-child(5) { animation-delay: .67s; } .rank li:nth-child(6) { animation-delay: .75s; }
 
 /* ---------------------------------------------------------------- sheets and toasts */
 
@@ -370,6 +377,8 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 @keyframes stamp { 0% { transform: translateY(-50%) rotate(-12deg) scale(1.9); opacity: 0; } 100% { opacity: 1; } }
 @keyframes card-in { 0% { transform: translateX(110%) rotate(6deg); opacity: 0; } 100% { transform: rotate(-.6deg); opacity: 1; } }
 @keyframes fade { from { opacity: 0; } }
+@keyframes land { 0% { opacity: 0; transform: rotate(-7deg) scale(1.8); } 100% { opacity: 1; } }
+@keyframes row-in { from { opacity: 0; transform: translateY(9px); } }
 @keyframes rise { from { transform: translateY(40%); opacity: 0; } }
 
 /* A short phone. Each screen measures the room it really has (the height left between the status bar and the
@@ -403,7 +412,7 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
   #table .actions .btn { padding-block: 8px; }
   .dice { padding: 8px 0 12px; }
   .box { padding-top: 13px; }
-  .box .bn { top: 4px; font-size: 10.5px; }
+  .grid .bn { top: 4px; font-size: 10.5px; }
   .box .bv { font-size: 28px; }
 }
 @container tela (max-height: 590px) {
@@ -434,11 +443,12 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
     #table .actions .btn { padding-block: 8px; }
     .dice { padding: 8px 0 12px; }
     .box { padding-top: 13px; }
-    .box .bn { top: 4px; font-size: 10.5px; }
+    .grid .bn { top: 4px; font-size: 10.5px; }
     .box .bv { font-size: 28px; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-cup, .cup.idle.call, .cup.down.call { animation: none; }
-  * { transition-duration: .01s !important; }
+  .hero-cup, .cup.idle.call, .cup.down.call, .cup.shaking, .mesa.thud, .die.flip, .banner.on, .comanda.swap-in,
+  .box.fresh .bv, .box.fresh .x, .sheet-card, #over-h, .rank li { animation: none; }
+  * { transition-duration: .01s !important; transition-delay: 0s !important; }
 }

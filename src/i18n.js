@@ -23,7 +23,12 @@ const pt = {
   mesaHint: 'Um celular só, passando de mão em mão.',
   addPlayer: '+ Mais um na mesa',
   person: 'Pessoa', house: 'Casa',
-  remove: 'Tirar',
+  remove: 'Tirar {name} da mesa',
+  seatName: 'Nome do jogador {n}',
+  player: 'Jogador {n}', me: 'Você',
+  fewerBots: 'Um a menos da casa', moreBots: 'Mais um da casa',
+  back: 'Voltar', close: 'Fechar', cup: 'Copo', table: 'Mesa',
+  die: 'Dado {n}', dieShows: 'Dado {n}: {v}', boxScratched: 'riscada',
   tableRules: 'Regras da mesa',
   optBaixo: 'Pedir baixo',
   optBaixoHint: 'No primeiro lance, antes de levantar o copo, dá para pedir os números de baixo dos dados.',
@@ -37,9 +42,9 @@ const pt = {
   opening: 'Abrindo a sala…', joining: 'Entrando…',
   openInApp: 'Abrir no app Android',
   room: 'Sala', share: 'Convidar', copyLink: 'Copiar link', copied: 'Copiado!',
-  roomHint: 'Mande o link ou dite o código. Cabem seis pessoas.',
+  roomHint: 'Mande o link ou dite o código. Cabem seis na mesa.',
   atTheTable: 'Na mesa',
-  you: 'você', hostTag: 'dono da sala', awayTag: 'saiu', watching: 'assistindo',
+  you: 'você', hostTag: 'dono', awayTag: 'saiu', watching: 'assistindo',
   startTable: 'Começar a partida',
   waitHost: 'Esperando {name} começar…',
   needTwo: 'Chame alguém ou ponha um jogador da casa.',
@@ -48,15 +53,15 @@ const pt = {
   errLink: 'Esse link não tem código de sala.',
   errFormat: 'O código tem seis letras e números, como ABC234.',
   errLibrary: 'A parte de conexão não carregou. Recarregue e tente de novo.',
-  errSignalHost: 'Não deu para abrir a sala: o servidor de encontro (PeerJS) não respondeu. Veja sua internet e tente de novo.',
-  errSignal: 'Não deu para falar com o servidor de encontro (PeerJS). Veja sua internet e tente de novo.',
+  errSignalHost: 'Não deu para abrir a sala: o servidor que junta os jogadores não respondeu. Confira a internet e tente de novo.',
+  errSignal: 'Não deu para falar com o servidor que junta os jogadores. Confira a internet e tente de novo.',
   errNoRoom: 'Não tem sala aberta com esse código. Quem criou pode ter fechado, ou o link veio incompleto.',
   errUnreachable: 'Não deu para conectar com o dono da sala. Algumas redes bloqueiam conexão direta entre celulares. Tente outra rede, ou joguem na mesma mesa.',
   errFull: 'A sala está cheia: já são seis.',
   errVersion: 'Essa sala usa outra versão do jogo. Atualizem os dois lados.',
   errReplaced: 'Você entrou nessa sala por outra aba ou aparelho.',
   endHostLeft: 'O dono da sala saiu', endHostLeftText: 'A mesa fechou. Valeu pelo jogo!',
-  endLost: 'A conexão caiu', endLostText: 'Não deu mais para falar com a sala. Veja sua internet e entre de novo pelo mesmo link.',
+  endLost: 'A conexão caiu', endLostText: 'Não deu mais para falar com a sala. Confira a internet e entre de novo pelo mesmo link.',
   backToMenu: 'Voltar ao início',
   round: 'Rodada {n} de 10',
   scores: 'Placar', total: 'Total',
@@ -68,7 +73,7 @@ const pt = {
   hintCup: 'Levante o copo. Ou peça baixo antes de ver.',
   hintCupNoBaixo: 'Levante o copo',
   hintHold: 'Toque nos dados para segurar, ou marque uma casa',
-  hintMark: 'Acabaram os lances: marque ou risque uma casa',
+  hintMark: 'Acabaram os lances. Marque ou risque uma casa.',
   thinking: '{name} está jogando…',
   waitingFor: 'Esperando {name}…',
   shake: 'Chacoalhar',
@@ -117,18 +122,18 @@ const pt = {
 <tr><th>General</th><td>cinco iguais · 50</td></tr>
 </table>
 <h3>De boca</h3>
-<p>Fu, Seguida, Quadrada ou General feitos <b>no primeiro lance</b>, direto do copo, valem <b>5 pontos a mais</b>.</p>
+<p>Fu, Seguida, Quadrada ou General feitos <b>no primeiro lance</b>, direto do copo, valem <b>5 pontos a mais</b>. Se a mesa combinar antes, quem marca um General de boca ganha a partida na hora.</p>
 <h3>Pedir baixo</h3>
-<p>No primeiro lance, <b>antes de levantar o copo</b>, você pode pedir baixo: valem os números da face de baixo dos dados (o 6 vira 1, o 5 vira 2, o 4 vira 3). É tradição de mesa e pode ser desligada nas regras.</p>
+<p>No primeiro lance, <b>antes de levantar o copo</b>, você pode pedir baixo: valem os números da face de baixo dos dados (o 6 vira 1, o 5 vira 2, o 4 vira 3, e o contrário também). Pediu, não tem volta. É tradição de boteco e dá para desligar nas regras da mesa.</p>
 <h3>Com os amigos</h3>
-<p><b>Na mesma mesa:</b> um celular só, passando de mão em mão. <b>Sala:</b> quem cria manda o link ou dita o código, e cada um joga no seu celular. A conexão é direta entre os aparelhos.</p>`,
+<p><b>Na mesma mesa:</b> um celular só, passando de mão em mão. <b>Sala:</b> quem cria manda o link ou dita o código, e cada um joga no seu celular. A conexão é direta entre os aparelhos. Se alguém sair no meio, a casa joga no lugar até a pessoa voltar.</p>`,
 };
 
 const en = {
   tagline: 'Five dice, a leather cup and a score card. The dice game of Brazilian bars.',
-  resume: 'Resume the game',
+  resume: 'Resume game',
   playSolo: 'Play against the house',
-  playMesa: 'Same table',
+  playMesa: 'Play on one phone',
   createRoom: 'Create room',
   joinRoom: 'Join a room',
   howTo: 'How to play',
@@ -137,11 +142,16 @@ const en = {
   langBtn: 'Português',
   affTitle: 'Support Bozó de Boteco',
   affNote: 'Create your Open Design account through this link. It is an affiliate link: the author earns a commission.',
-  setupSolo: 'Against the house', setupMesa: 'Same table',
+  setupSolo: 'Against the house', setupMesa: 'On one phone',
   mesaHint: 'One phone, passed from hand to hand.',
   addPlayer: '+ One more at the table',
   person: 'Person', house: 'House',
-  remove: 'Remove',
+  remove: 'Remove {name} from the table',
+  seatName: 'Name of player {n}',
+  player: 'Player {n}', me: 'You',
+  fewerBots: 'One house player fewer', moreBots: 'One more house player',
+  back: 'Back', close: 'Close', cup: 'Cup', table: 'Table',
+  die: 'Die {n}', dieShows: 'Die {n}: {v}', boxScratched: 'scratched',
   tableRules: 'Table rules',
   optBaixo: 'Pedir baixo (call the bottom)',
   optBaixoHint: 'On the first throw, before lifting the cup, you may call for the numbers underneath the dice.',
@@ -157,7 +167,7 @@ const en = {
   room: 'Room', share: 'Invite', copyLink: 'Copy link', copied: 'Copied!',
   roomHint: 'Send the link or read out the code. Up to six people.',
   atTheTable: 'At the table',
-  you: 'you', hostTag: 'room owner', awayTag: 'left', watching: 'watching',
+  you: 'you', hostTag: 'host', awayTag: 'away', watching: 'watching',
   startTable: 'Start the game',
   waitHost: 'Waiting for {name} to start…',
   needTwo: 'Invite someone or add a house player.',
@@ -166,16 +176,16 @@ const en = {
   errLink: 'That link has no room code.',
   errFormat: 'The code is six letters and digits, like ABC234.',
   errLibrary: 'The connection library did not load. Reload and try again.',
-  errSignalHost: 'Could not open the room: the matchmaking server (PeerJS) did not answer. Check your connection and try again.',
-  errSignal: 'Could not reach the matchmaking server (PeerJS). Check your connection and try again.',
-  errNoRoom: 'No room is open under this code. Its owner may have closed it, or the link is incomplete.',
-  errUnreachable: 'Could not connect to the room owner. Some networks block direct connections between phones. Try another network, or play at the same table.',
+  errSignalHost: 'Could not open the room: the matchmaking server did not answer. Check your connection and try again.',
+  errSignal: 'Could not reach the matchmaking server. Check your connection and try again.',
+  errNoRoom: 'No room is open under this code. The host may have closed it, or the link is incomplete.',
+  errUnreachable: 'Could not connect to the host. Some networks block direct connections between phones. Try another network, or play on one phone.',
   errFull: 'The room is full: six people already.',
   errVersion: 'This room runs another version of the game. Update both sides.',
   errReplaced: 'You joined this room from another tab or device.',
-  endHostLeft: 'The room owner left', endHostLeftText: 'The table is closed. Thanks for playing!',
+  endHostLeft: 'The host left', endHostLeftText: 'The table is closed. Thanks for playing!',
   endLost: 'The connection dropped', endLostText: 'The room could not be reached any more. Check your connection and join again with the same link.',
-  backToMenu: 'Back to the start',
+  backToMenu: 'Back to the menu',
   round: 'Round {n} of 10',
   scores: 'Scores', total: 'Total',
   cardOf: "{name}'s card", cardYours: 'Your card',
@@ -186,7 +196,7 @@ const en = {
   hintCup: 'Lift the cup. Or call the bottom before you look.',
   hintCupNoBaixo: 'Lift the cup',
   hintHold: 'Tap dice to keep them, or mark a box',
-  hintMark: 'No throws left: mark or scratch a box',
+  hintMark: 'No throws left. Mark or scratch a box.',
   thinking: '{name} is playing…',
   waitingFor: 'Waiting for {name}…',
   shake: 'Shake',
@@ -200,18 +210,18 @@ const en = {
   held: 'kept',
   deBoca: 'de boca',
   bocaBanner: 'DE BOCA! +5',
-  baixoBanner: 'FROM BELOW',
+  baixoBanner: 'BOTTOM FACES',
   scratched: '{name} scratched {box}',
   marked: '{name}: {pts} in {box}',
   menu: 'Menu', rules: 'How to play', leaveTable: 'Leave the table', leaveRoom: 'Leave the room', closeRoom: 'Close the room',
-  leaveAsk: 'Leave?', leaveSolo: 'The game is kept: you can resume it later.', leaveHost: 'You own the room: if you leave, the table closes for everyone.', leaveGuest: 'The house plays your seat until you come back through the same link.',
+  leaveAsk: 'Leave?', leaveSolo: 'Your game is saved: you can resume it later.', leaveHost: 'You are the host: if you leave, the table closes for everyone.', leaveGuest: 'The house plays your seat until you come back through the same link.',
   stay: 'Stay', leave: 'Leave',
   finalScore: 'Game over',
   wins: '{name} won!', youWin: 'You won!', tie: "It's a tie!",
   suddenWin: 'General de boca: the game is over!',
-  quipLoser: '{name} pays for the next round.',
+  quipLoser: '{name} buys the next round.',
   quipTie: 'Nobody pays: split the bill.',
-  quipSolo: 'The house thanks you for your custom.',
+  quipSolo: 'The house thanks you for your business.',
   playAgain: 'Play again', backToRoom: 'Back to the room',
   seeCards: 'See the cards', shareResult: 'Share',
   shareText: '{line} at Bozó de Boteco 🎲 {scores}. Play too: {link}',
@@ -235,11 +245,11 @@ const en = {
 <tr><th>General</th><td>five of a kind · 50</td></tr>
 </table>
 <h3>De boca</h3>
-<p>A Fu, Seguida, Quadrada or General made <b>on the first throw</b>, straight from the cup, is worth <b>5 more points</b>.</p>
+<p>A Fu, Seguida, Quadrada or General made <b>on the first throw</b>, straight from the cup, is worth <b>5 more points</b>. If the table agrees beforehand, whoever marks a General de boca wins the game on the spot.</p>
 <h3>Pedir baixo</h3>
-<p>On the first throw, <b>before lifting the cup</b>, you may call the bottom: the faces underneath the dice count instead (6 becomes 1, 5 becomes 2, 4 becomes 3). It is a table tradition and can be switched off in the rules.</p>
+<p>On the first throw, <b>before lifting the cup</b>, you may call the bottom: the faces underneath the dice count instead (6 becomes 1, 5 becomes 2, 4 becomes 3, and the other way round). Once called, there is no going back. It is a bar tradition and can be switched off in the table rules.</p>
 <h3>With friends</h3>
-<p><b>Same table:</b> one phone, passed from hand to hand. <b>Room:</b> whoever creates it sends the link or reads out the code, and everyone plays on their own phone. Phones connect to each other directly.</p>`,
+<p><b>On one phone:</b> one phone, passed from hand to hand. <b>Room:</b> whoever creates it sends the link or reads out the code, and everyone plays on their own phone. Phones connect to each other directly. If someone drops out, the house plays their seat until they are back.</p>`,
 };
 
 const TABLES = { pt, en };

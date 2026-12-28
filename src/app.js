@@ -17,6 +17,8 @@ const nativeHost = globalThis.BozoHost && typeof globalThis.BozoHost.share === '
 const params = new URLSearchParams(location.search);
 const stage = params.has('palco');            // the showcase stage: dice can be set from outside, nothing is saved
 const reduced = !stage && globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+// How long a movement takes. With reduced motion the cup and the dice change places at once; the pauses that
+// give time to read (a result, a banner, the house's turn) are not paced and stay as they are.
 const pace = ms => (reduced ? Math.min(ms, 60) : ms);
 
 // ---------------------------------------------------------------- what is remembered on this device
@@ -99,7 +101,10 @@ function clearTable() {
   for (const d of document.querySelectorAll('#dice .die')) d.classList.remove('flip');
 }
 
+let sheetOpener = null;   // what had the focus when a sheet opened: it gets it back
 function openSheet(name, title, html, wire) {
+  if (!app.sheet) sheetOpener = document.activeElement;
+  for (const s of document.querySelectorAll('.screen')) s.inert = true;
   app.sheet = name;
   el('sheet-h').textContent = title;
   el('sheet-body').innerHTML = html;
@@ -108,10 +113,16 @@ function openSheet(name, title, html, wire) {
   if (wire) wire(el('sheet-body'));
   el('sheet-close').focus({ preventScroll: true });
 }
-function closeSheet() { app.sheet = null; el('sheet').hidden = true; el('sheet-body').innerHTML = ''; }
+function closeSheet() {
+  app.sheet = null; el('sheet').hidden = true; el('sheet-body').innerHTML = '';
+  for (const s of document.querySelectorAll('.screen')) s.inert = false;
+  if (sheetOpener?.isConnected && !sheetOpener.closest('[hidden]')) sheetOpener.focus({ preventScroll: true });
+  sheetOpener = null;
+}
 
 function applyWords() {
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
+  for (const node of document.querySelectorAll('[data-t-label]')) node.setAttribute('aria-label', t(node.dataset.tLabel));
   el('tg-lang').textContent = t('langBtn');
   el('tg-sound').textContent = t(prefs.sound ? 'soundOn' : 'soundOff');
   el('tg-sound').setAttribute('aria-pressed', String(prefs.sound));
@@ -151,10 +162,10 @@ function paintTitle() {
 // ---------------------------------------------------------------- setting up a table on this phone
 
 function openSetup(mode) {
-  const me = prefs.name || (lang() === 'pt' ? 'Você' : 'You');
+  const me = prefs.name || t('me');
   app.setup = mode === 'solo'
     ? { mode, seats: [{ name: me, kind: 'human' }, ...Array.from({ length: Math.max(1, Math.min(5, prefs.bots)) }, (_, i) => ({ name: botName(i), kind: 'bot' }))], opts: { ...prefs.opts } }
-    : { mode, seats: (store.get('mesa', null) || [1, 2].map(n => ({ name: (lang() === 'pt' ? 'Jogador ' : 'Player ') + n, kind: 'human' }))).slice(0, L.MAX_SEATS), opts: { ...prefs.opts } };
+    : { mode, seats: (store.get('mesa', null) || [1, 2].map(n => ({ name: t('player', { n }), kind: 'human' }))).slice(0, L.MAX_SEATS), opts: { ...prefs.opts } };
   paintSetup();
   show('setup');
 }
@@ -162,7 +173,7 @@ function openSetup(mode) {
 function optsHtml(opts, { bots = null, locked = false } = {}) {
   const dis = locked ? ' disabled' : '';
   const row = (key, title, hint) => `<label class="opt"><input type="checkbox" data-opt="${key}"${opts[key] ? ' checked' : ''}${dis}><span><b>${esc(title)}</b><small>${esc(hint)}</small></span></label>`;
-  const stepper = bots === null ? '' : `<div class="opt stepper"><span><b>${esc(t('optBots'))}</b></span><div><button class="step" data-bots="-1" aria-label="-"${dis}>−</button><output>${bots}</output><button class="step" data-bots="1" aria-label="+"${dis}>+</button></div></div>`;
+  const stepper = bots === null ? '' : `<div class="opt stepper"><span><b>${esc(t('optBots'))}</b></span><div><button class="step" data-bots="-1" aria-label="${esc(t('fewerBots'))}"${dis || (bots <= 0 ? ' disabled' : '')}>−</button><output aria-live="polite">${bots}</output><button class="step" data-bots="1" aria-label="${esc(t('moreBots'))}"${dis || (bots >= MAX_PEOPLE - 1 ? ' disabled' : '')}>+</button></div></div>`;
   return stepper + row('baixo', t('optBaixo'), t('optBaixoHint')) + row('generalWins', t('optGeneral'), t('optGeneralHint'));
 }
 
@@ -172,9 +183,9 @@ function paintSetup() {
   el('setup-seats').innerHTML = s.seats.map((x, i) => `
     <li class="${x.kind}">
       <span class="n">${i + 1}</span>
-      <input data-i="${i}" maxlength="${L.NAME_MAX}" value="${esc(x.name)}" aria-label="${esc(t('yourName'))}" autocomplete="off" enterkeyhint="done">
+      <input data-i="${i}" maxlength="${L.NAME_MAX}" value="${esc(x.name)}" aria-label="${esc(t('seatName', { n: i + 1 }))}" autocomplete="off" enterkeyhint="done">
       <button class="kind" data-kind="${i}">${esc(t(x.kind === 'bot' ? 'house' : 'person'))}</button>
-      <button class="icon remove" data-remove="${i}" aria-label="${esc(t('remove'))}"${s.seats.length <= L.MIN_SEATS ? ' disabled' : ''}></button>
+      <button class="icon remove" data-remove="${i}" aria-label="${esc(t('remove', { name: x.name || i + 1 }))}"${s.seats.length <= L.MIN_SEATS ? ' disabled' : ''}></button>
     </li>`).join('');
   el('setup-add').hidden = s.seats.length >= L.MAX_SEATS;
   el('setup-opts').innerHTML = optsHtml(s.opts);
@@ -183,7 +194,7 @@ function paintSetup() {
 
 function startLocal() {
   const s = app.setup;
-  const seats = s.seats.map((x, i) => ({ id: 's' + i, name: L.cleanName(x.name, (x.kind === 'bot' ? botName(i) : 'Jogador ' + (i + 1))), kind: x.kind }));
+  const seats = s.seats.map((x, i) => ({ id: 's' + i, name: L.cleanName(x.name, (x.kind === 'bot' ? botName(i) : t('player', { n: i + 1 }))), kind: x.kind }));
   prefs.opts = { ...s.opts };
   if (s.mode === 'solo') { prefs.name = seats[0].kind === 'human' ? seats[0].name : prefs.name; prefs.bots = seats.filter(x => x.kind === 'bot').length; }
   else store.set('mesa', s.seats.map(x => ({ name: x.name, kind: x.kind })));
@@ -391,7 +402,7 @@ function buildTable() {
   const box = b => `<button class="box" data-box="${b}"><span class="bn">${BOX_NAMES[b]}</span><span class="bv"></span><svg class="x" aria-hidden="true"><use href="#risco"/></svg><svg class="ring" aria-hidden="true"><use href="#circulo"/></svg><span class="tag"></span></button>`;
   el('grid').insertAdjacentHTML('beforeend', L.GRID.flat().map(box).join(''));
   el('general-row').innerHTML = box('general');
-  el('dice').innerHTML = [0, 1, 2, 3, 4].map(i => `<button class="die in-cup" data-i="${i}" aria-label="dado ${i + 1}"><span class="face">${'<i></i>'.repeat(9)}</span><span class="lock"></span></button>`).join('');
+  el('dice').innerHTML = [0, 1, 2, 3, 4].map(i => `<button class="die in-cup" data-i="${i}" aria-label="${esc(t('die', { n: i + 1 }))}"><span class="face" aria-hidden="true">${'<i></i>'.repeat(9)}</span><span class="lock"></span></button>`).join('');
 }
 
 function paint() {
@@ -402,7 +413,7 @@ function paint() {
   el('round').textContent = t('round', { n: L.roundOf(s) });
 
   el('seats').innerHTML = s.seats.map((x, i) => `
-    <li><button class="seat${i === turn ? ' on' : ''}${i === view ? ' viewing' : ''}${x.away ? ' away' : ''}${x.kind === 'bot' ? ' bot' : ''}" data-seat="${i}">
+    <li><button class="seat${i === turn ? ' on' : ''}${i === view ? ' viewing' : ''}${x.away ? ' away' : ''}${x.kind === 'bot' ? ' bot' : ''}" data-seat="${i}" aria-label="${esc(x.name + ': ' + L.totalOf(x.card))}"${i === turn ? ' aria-current="true"' : ''}>
       <span class="nm">${nameParts(x.name)}</span><b class="tot">${L.totalOf(x.card)}</b><span class="prog" data-n="${L.filledOf(x.card)}"><i></i></span>
     </button></li>`).join('');
   el('seats').dataset.count = s.seats.length;
@@ -421,6 +432,8 @@ function paint() {
       + (L.COMBOS.includes(key) && pts > 0 && pts % 10 === 5 ? ' boca' : '');
     b.querySelector('.bv').textContent = pts ? pts : '';
     b.querySelector('.tag').textContent = b.classList.contains('boca') ? t('deBoca') : '';
+    b.setAttribute('aria-label', BOX_NAMES[key] + (v === 0 ? ': ' + t('boxScratched') : pts !== null ? ': ' + pts : ''));
+    b.setAttribute('aria-pressed', String(app.pick === key));
     b.disabled = !offer;
   }
 
@@ -431,6 +444,8 @@ function paint() {
     d.classList.toggle('held', !!v && s.held[i]);
     d.disabled = !(live && s.throws >= 1 && s.throws < L.MAX_THROWS && !s.cup);
     d.querySelector('.lock').textContent = t('held');
+    d.setAttribute('aria-label', v && !s.cup ? t('dieShows', { n: i + 1, v }) : t('die', { n: i + 1 }));
+    d.setAttribute('aria-pressed', String(!!v && s.held[i]));
   }
   const cup = el('cup');
   cup.className = 'cup ' + (s.cup ? 'down' : s.throws === 0 ? 'idle' : 'parked') + (live && (s.cup || s.throws === 0) ? ' call' : '');
@@ -525,7 +540,11 @@ async function drain() {
     if (next.phase === 'over') { queue.length = 0; break; }
   }
   busy = false; draining = false;
-  if (shown?.phase === 'over') { show('over'); paintOver(); return; }
+  if (shown?.phase === 'over') {
+    // Only once: a guest leaving after the end must not play the result again.
+    if (app.screen !== 'over') { show('over'); paintOver(); }
+    return;
+  }
   paint();
   settle();
 }
@@ -539,66 +558,80 @@ function settle() {
   if (seat.kind !== 'bot' && !seat.away) return;
   const next = L.botAction(s, () => 1);
   const wait = stage ? 520 : { shake: 700, lift: 800, hold: 850, mark: 1100 }[next?.type] ?? 800;
-  autoTimer = setTimeout(() => { if (app.session === session && !draining) session.auto(); }, pace(wait));
+  autoTimer = setTimeout(() => { if (app.session === session && !draining) session.auto(); }, wait);
 }
 
 const dieEls = () => [...document.querySelectorAll('#dice .die')];
 
+// The cup rattles and comes down on the table. A CSS transition does not start from a pose that an animation
+// was holding, so the last pose of the shake is first set as a plain style, and only then the cup is turned.
+async function shakeCup(cup, ms) {
+  cup.className = 'cup shaking';
+  sfx.play('rattle', ms - 40);
+  await step(pace(ms));
+  cup.className = 'cup tipped';
+  void cup.offsetWidth;
+  cup.className = 'cup down';
+  await step(pace(150));
+  sfx.play('slam'); sfx.buzz(25);
+  el('mesa').classList.add('thud');
+  await step(pace(240));
+  el('mesa').classList.remove('thud');
+}
+
+// True when the table really moved between two states. Someone dropping out of a room, or coming back, also
+// makes a new state, with the last move still on it: that one must not be played again.
+const moved = (a, b) => a.turn !== b.turn || a.throws !== b.throws || a.cup !== b.cup || a.phase !== b.phase
+  || a.held.some((h, i) => h !== b.held[i]) || a.seats.some((x, i) => L.filledOf(x.card) !== L.filledOf(b.seats[i].card));
+
 async function transition(prev, next, quick) {
   const last = next.last;
-  if (quick || !prev || !last || next.seq <= prev.seq) return;
+  if (quick || !prev || !last || next.seq <= prev.seq || !moved(prev, next)) return;
   busy = true;
   app.pick = null;
-  if (app.viewSeat !== null && (last.type !== 'hold')) app.viewSeat = null;
+  // Someone looking at another card keeps it while the others throw; their own move or a new mark brings the
+  // table back to the player of the turn.
+  if (app.viewSeat !== null && (last.type === 'mark' || (last.type !== 'hold' && app.session.controls(last.seat)))) app.viewSeat = null;
   paint();
   const cup = el('cup'), dice = dieEls();
+  const throwing = n => {
+    const mine = app.session.controls(next.turn), name = next.seats[next.turn].name, text = t('throwN', { n });
+    el('status').textContent = !mine ? t('turnOf', { name }) + ' · ' + text : mineCount(next) > 1 ? name + ': ' + text.charAt(0).toLowerCase() + text.slice(1) : text;
+  };
 
   if (last.type === 'shake') {
-    cup.className = 'cup shaking';
-    sfx.play('rattle', 600);
-    await step(pace(640));
-    cup.className = 'cup down';
-    await step(pace(150));
-    sfx.play('slam'); sfx.buzz(25);
-    el('mesa').classList.add('thud');
-    await step(pace(220));
-    el('mesa').classList.remove('thud');
+    throwing(1);
+    await shakeCup(cup, 640);
     return;
   }
 
   if (last.type === 'throw') {
+    throwing(next.throws);
     if (!prev.cup) {
       // Dice back into the cup, shake, and down on the table.
       for (const i of last.thrown) { dice[i].classList.add('in-cup'); dice[i].classList.remove('held'); }
       cup.className = 'cup gather';
       await step(pace(230));
-      cup.className = 'cup shaking';
-      sfx.play('rattle', 560);
-      await step(pace(600));
-      cup.className = 'cup down';
-      await step(pace(150));
-      sfx.play('slam'); sfx.buzz(25);
-      el('mesa').classList.add('thud');
-      await step(pace(260));
-      el('mesa').classList.remove('thud');
+      await shakeCup(cup, 600);
     }
     // The cup comes up.
     for (const i of last.thrown) dice[i].dataset.v = last.baixo ? 7 - next.dice[i] : next.dice[i];
     sfx.play('lift');
+    void cup.offsetWidth;
     cup.className = 'cup parked';
     for (const i of last.thrown) dice[i].classList.remove('in-cup');
     el('mesa').dataset.throws = next.throws;
     await step(pace(480));
     if (last.baixo) {
       banner(t('baixoBanner'), 'baixo', 1500);
-      await step(pace(420));
+      await step(420);
       for (const i of last.thrown) dice[i].classList.add('flip');
       await step(pace(210));
       for (const i of last.thrown) dice[i].dataset.v = next.dice[i];
       sfx.play('tap');
       await step(pace(260));
       for (const i of last.thrown) dice[i].classList.remove('flip');
-      await step(pace(300));
+      await step(300);
     }
     const combo = L.comboOf(next.dice);
     const open = combo && next.seats[next.turn].card[combo] === null;
@@ -607,7 +640,7 @@ async function transition(prev, next, quick) {
       banner(BOX_NAMES[combo].toUpperCase() + '!' + (boca ? ' ' + t('bocaBanner') : ''), combo === 'general' ? 'big gold' : boca ? 'gold' : '', 1500);
       sfx.play(combo === 'general' ? 'general' : boca ? 'boca' : 'combo');
       sfx.buzz(combo === 'general' ? [40, 60, 40, 60, 120] : 40);
-      await step(pace(650));
+      await step(650);
     }
     return;
   }
@@ -616,7 +649,7 @@ async function transition(prev, next, quick) {
     const more = next.held.filter(Boolean).length > prev.held.filter(Boolean).length;
     sfx.play(more ? 'hold' : 'release');
     // A person's own tap needs no pause; the house's choice is shown for a moment.
-    if (!app.session.controls(next.turn)) { shown = next; paint(); await step(pace(350)); }
+    if (!app.session.controls(next.turn)) { shown = next; paint(); await step(350); }
     return;
   }
 
@@ -631,9 +664,9 @@ async function transition(prev, next, quick) {
       ? t('marked', { name: seat.name, pts: last.points, box: BOX_NAMES[last.box] })
       : t('scratched', { name: seat.name, box: BOX_NAMES[last.box] });
     if (last.sudden) { banner(t('suddenWin'), 'big gold', 2200); sfx.play('general'); }
-    await step(pace(stage ? 1250 : 1050));
+    await step(stage ? 1250 : 1050);
     fresh = null; app.viewSeat = null;
-    if (next.phase === 'over') { await step(pace(350)); return; }
+    if (next.phase === 'over') { await step(350); return; }
     // Next player: the card changes hands.
     const card = el('card');
     card.classList.add('swap-out');
@@ -647,7 +680,7 @@ async function transition(prev, next, quick) {
     const passing = next.turn !== last.seat && app.session.controls(next.turn) && mineCount(next) > 1;
     if (passing) banner(t('passTo', { name: next.seats[next.turn].name }), 'pass', 1500);
     else if (app.session.controls(next.turn) && next.seats.length > 1 && next.turn !== last.seat) banner(seatLabel(next, next.turn), 'pass', 1100);
-    await step(pace(passing ? 900 : 300));
+    await step(passing ? 900 : pace(300));
     card.classList.remove('swap-in');
   }
 }
@@ -786,7 +819,7 @@ function wire() {
   el('setup-add').onclick = () => {
     const s = app.setup;
     if (s.seats.length >= L.MAX_SEATS) return;
-    s.seats.push(s.mode === 'solo' ? { name: botName(s.seats.filter(x => x.kind === 'bot').length), kind: 'bot' } : { name: (lang() === 'pt' ? 'Jogador ' : 'Player ') + (s.seats.length + 1), kind: 'human' });
+    s.seats.push(s.mode === 'solo' ? { name: botName(s.seats.filter(x => x.kind === 'bot').length), kind: 'bot' } : { name: t('player', { n: s.seats.length + 1 }), kind: 'human' });
     paintSetup();
   };
   el('setup-opts').addEventListener('change', e => { const k = e.target.dataset.opt; if (k) app.setup.opts[k] = e.target.checked; });

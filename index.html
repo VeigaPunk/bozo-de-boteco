@@ -68,7 +68,7 @@
   </section>
 
   <section id="setup" class="screen" aria-labelledby="setup-h">
-    <header class="bar"><button class="icon back" data-back aria-label="Voltar"></button><h2 id="setup-h"></h2><span></span></header>
+    <header class="bar"><button class="icon back" data-back data-t-label="back" aria-label="Voltar"></button><h2 id="setup-h"></h2><span></span></header>
     <div class="scroll">
       <ol id="setup-seats" class="roster"></ol>
       <button class="btn dashed" id="setup-add" data-t="addPlayer"></button>
@@ -79,7 +79,7 @@
   </section>
 
   <section id="join" class="screen" aria-labelledby="join-h">
-    <header class="bar"><button class="icon back" data-back aria-label="Voltar"></button><h2 id="join-h"></h2><span></span></header>
+    <header class="bar"><button class="icon back" data-back data-t-label="back" aria-label="Voltar"></button><h2 id="join-h"></h2><span></span></header>
     <div class="scroll">
       <label class="field"><span data-t="yourName"></span><input id="join-name" maxlength="14" autocomplete="nickname" enterkeyhint="next"></label>
       <label class="field" id="join-code-field"><span data-t="roomCode"></span><input id="join-code" maxlength="80" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="ABC234"></label>
@@ -90,7 +90,7 @@
   </section>
 
   <section id="lobby" class="screen" aria-labelledby="lobby-h">
-    <header class="bar"><button class="icon back" data-back aria-label="Sair"></button><h2 id="lobby-h" data-t="room"></h2><span></span></header>
+    <header class="bar"><button class="icon back" data-back data-t-label="leave" aria-label="Sair"></button><h2 id="lobby-h" data-t="room"></h2><span></span></header>
     <div class="scroll">
       <div class="ticket">
         <span class="lbl" data-t="roomCode"></span>
@@ -109,9 +109,9 @@
     <footer class="actions"><button class="btn primary big" id="lobby-start"></button></footer>
   </section>
 
-  <section id="table" class="screen" aria-label="Mesa">
+  <section id="table" class="screen" data-t-label="table" aria-label="Mesa">
     <header class="bar">
-      <button class="icon menu" id="menu-btn" aria-label="Menu"></button>
+      <button class="icon menu" id="menu-btn" data-t-label="menu" aria-label="Menu"></button>
       <p class="round" id="round"></p>
       <button class="chip" id="placar-btn" data-t="scores"></button>
     </header>
@@ -125,7 +125,7 @@
     </div>
     <div class="mesa" id="mesa">
       <p class="status" id="status" role="status"></p>
-      <button class="cup" id="cup" aria-label="Copo"><svg viewBox="0 0 120 130"><use href="#copo"/></svg></button>
+      <button class="cup" id="cup" data-t-label="cup" aria-label="Copo"><svg viewBox="0 0 120 130" aria-hidden="true"><use href="#copo"/></svg></button>
       <div class="dice" id="dice"></div>
       <div class="banner" id="banner" aria-live="polite"></div>
     </div>
@@ -154,7 +154,7 @@
 
   <div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-h">
     <div class="sheet-card">
-      <header><h2 id="sheet-h"></h2><button class="icon close" id="sheet-close" aria-label="Fechar"></button></header>
+      <header><h2 id="sheet-h"></h2><button class="icon close" id="sheet-close" data-t-label="close" aria-label="Fechar"></button></header>
       <div class="sheet-body" id="sheet-body"></div>
     </div>
   </div>
