@@ -8,7 +8,7 @@
 :root {
   --amarelo: #f2b51d; --amarelo-esc: #d6950a; --amarelo-luz: #ffd55a;
   --tinta: #1b3fa0; --vermelho: #c8281e; --verde: #17603c; --verde-esc: #0d3f27;
-  --papel: #fbf3dc; --papel-esc: #e9dcb6; --linha: #c8d6ee; --lapis: #8d877b;
+  --papel: #fbf3dc; --papel-esc: #e9dcb6; --linha: #c8d6ee; --lapis: #7f796d;
   --couro: #6b3a1e; --cafe: #1c1410; --osso: #fffbef;
   --die: clamp(46px, 14.2vw, 62px); --gap: clamp(6px, 2vw, 10px); --step: calc(var(--die) + var(--gap));
   --lane: clamp(84px, 13dvh, 112px);
@@ -52,6 +52,7 @@ a { color: var(--tinta); }
 h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.05; }
 h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 .tiny { font-size: 12.5px; opacity: .75; text-align: center; }
+.tiny a { color: inherit; }
 .note { min-height: 1.35em; font-weight: 700; color: var(--vermelho); text-align: center; text-wrap: balance; }
 .note:not(:empty) { padding: 8px 12px; background: var(--papel); border: 2px solid var(--vermelho); border-radius: 12px; }
 
@@ -146,8 +147,12 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 .roster li.bot .kind { background: var(--cafe); color: var(--amarelo-luz); }
 .roster .tags { grid-column: span 2; display: flex; gap: 6px; justify-content: flex-end; padding-right: 6px; }
 .roster .tags i { font: 700 12px var(--text); font-style: normal; padding: 3px 8px; border-radius: 99px; background: rgba(27, 63, 160, .12); color: var(--tinta); white-space: nowrap; }
-.roster li.gone { opacity: .55; }
+/* Someone who dropped out: the row fades, the tag that says so does not. */
+.roster li.gone { background: #f3e8c6; border-style: dashed; box-shadow: none; }
+.roster li.gone .who, .roster li.gone .n { opacity: .6; }
+.roster li.gone .tags i { background: rgba(200, 40, 30, .12); color: #a81f16; }
 .rules-opts { display: grid; gap: 8px; }
+#lobby-host-opts { display: grid; gap: 12px; }
 .opt { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 10px 12px; background: rgba(251, 243, 220, .78); border: 2px solid rgba(28, 20, 16, .7); border-radius: 14px; }
 .opt b { display: block; font-weight: 700; font-size: 16px; }
 .opt small { display: block; font-size: 13px; opacity: .8; }
@@ -227,7 +232,7 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 .box .bn { position: absolute; top: 5px; left: 0; right: 0; text-align: center; font: 700 11px/1 var(--text); letter-spacing: .09em; text-transform: uppercase; color: #6f6250; }
 .general-row .bn { top: 50%; left: 14px; right: auto; transform: translateY(-50%); font-size: 13px; }
 .box .bv { font: 700 clamp(30px, 6.2dvh, 44px)/.9 var(--hand); color: var(--tinta); transform: rotate(-3deg); }
-.box.offer .bv { color: var(--lapis); opacity: .85; }
+.box.offer .bv { color: var(--lapis); }
 .box.offer.zero::after { border-color: transparent; }
 .box.picked.zero .x { display: block; opacity: .5; }
 .box.offer { cursor: pointer; }
@@ -298,7 +303,8 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 .banner.on { opacity: 1; transform: translateY(-50%) rotate(-5deg) scale(1); animation: stamp .32s cubic-bezier(.2, 1.6, .4, 1); }
 .banner.gold { background: var(--cafe); color: var(--amarelo-luz); border-color: var(--amarelo-luz); }
 .banner.big { font-size: clamp(22px, 7.4vw, 34px); padding: 12px 20px; top: 40%; }
-.banner.pass { background: var(--cafe); color: var(--papel); border-color: var(--cafe); transform: translateY(-50%) rotate(-2deg) scale(.6); }
+/* Whose turn it is goes under the cup, over the empty dice row. */
+.banner.pass { top: 80%; background: var(--cafe); color: var(--papel); border-color: var(--cafe); transform: translateY(-50%) rotate(-2deg) scale(.6); }
 .banner.pass.on { transform: translateY(-50%) rotate(-2deg) scale(1); }
 .banner.baixo { background: var(--tinta); color: var(--papel); border-color: var(--papel); }
 

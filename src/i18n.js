@@ -259,6 +259,9 @@ export const lang = () => current;
 export function setLang(l) { current = l === 'en' ? 'en' : 'pt'; document.documentElement.lang = current === 'pt' ? 'pt-BR' : 'en'; }
 export const defaultLang = () => (/^pt\b/i.test(navigator.language || 'pt') ? 'pt' : 'en');
 
+// 2 -> "2º" in Portuguese, "2nd" in English.
+export const ordinal = n => (current === 'pt' ? n + 'º' : n + (['th', 'st', 'nd', 'rd'][n] || 'th'));
+
 // t('markBox', { pts: 15, box: 'Quina' }): the text in the current language with {holes} filled.
 export function t(key, vars) {
   const text = TABLES[current][key] ?? pt[key] ?? key;

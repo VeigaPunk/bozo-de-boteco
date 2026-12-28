@@ -1,6 +1,6 @@
 // Bozó de Boteco: the screens. Rules live in logic.js, rooms in room.js and net.js, words in i18n.js.
 import * as L from './logic.js';
-import { t, setLang, lang, defaultLang, BOX_NAMES } from './i18n.js';
+import { t, setLang, lang, defaultLang, ordinal, BOX_NAMES } from './i18n.js';
 import * as sfx from './audio.js';
 import { createHost, createGuest, parseRoomCode, botsFor, botName, cleanSettings, MAX_PEOPLE } from './room.js';
 import { hostRoom, joinRoom, inviteLink, roomsSupported } from './net.js';
@@ -708,7 +708,7 @@ function paintOver() {
     : session.kind === 'solo' && !iWon ? t('quipSolo') : t('quipLoser', { name: loser.name });
   el('over-rank').dataset.count = order.length;
   el('over-rank').innerHTML = order.map((x, k) => `
-    <li class="${x.win ? 'win' : ''}${x.mine ? ' mine' : ''}"><span class="pos">${x.win ? '★' : k + 1 + 'º'}</span><span class="who">${esc(x.name)}</span><b>${x.total}</b><small>${esc(t('pts'))}</small></li>`).join('');
+    <li class="${x.win ? 'win' : ''}${x.mine ? ' mine' : ''}"><span class="pos">${x.win ? '★' : ordinal(k + 1)}</span><span class="who">${esc(x.name)}</span><b>${x.total}</b><small>${esc(t('pts'))}</small></li>`).join('');
   const again = el('over-again');
   const isGuest = session.kind === 'guest';
   again.textContent = isGuest ? t('waitHost', { name: session.guest.room?.people.find(p => p.host)?.name || '' }) : t('playAgain');
