@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Bozó de Boteco: showcase stage</title>
+<link rel="stylesheet" href="stage.css">
+</head>
+<body>
+<!-- The stage the showcase videos are filmed on: the real game in a frame, played by a script, with captions.
+     stage.html?layout=wide|vertical|card&lang=pt|en   (see capture.mjs) -->
+<div id="stage">
+  <div class="tiles top"></div>
+  <div class="tiles bottom"></div>
+  <div class="copy">
+    <div class="brand"><span class="bozo">Bozó</span><span class="de">de boteco</span></div>
+    <p id="caption" class="caption"></p>
+    <p id="sub" class="sub"></p>
+  </div>
+  <div class="phone">
+    <div class="screen">
+      <iframe id="game" title="Bozó de Boteco"></iframe>
+      <div id="touch" class="touch"></div>
+    </div>
+  </div>
+  <div id="end" class="end">
+    <img src="../../assets/icon.svg" alt="">
+    <div class="brand"><span class="bozo">Bozó</span><span class="de">de boteco</span></div>
+    <p class="end-line" id="end-line"></p>
+    <p class="end-get" id="end-get"></p>
+    <p class="end-url">github.com/VeigaPunk/bozo-de-boteco</p>
+  </div>
+</div>
+<script type="module" src="stage.js"></script>
+</body>
+</html>
