@@ -605,6 +605,7 @@ async function transition(prev, next, quick) {
   const throwing = n => {
     const mine = app.session.controls(next.turn), name = next.seats[next.turn].name, text = t('throwN', { n });
     el('status').textContent = !mine ? t('turnOf', { name }) + ' · ' + text : mineCount(next) > 1 ? name + ': ' + text.charAt(0).toLowerCase() + text.slice(1) : text;
+    el('mesa').dataset.throws = n;
   };
 
   if (last.type === 'shake') {
