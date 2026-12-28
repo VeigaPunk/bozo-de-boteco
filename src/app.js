@@ -905,11 +905,11 @@ function wire() {
     act, pick: box => { app.pick = box; paint(); }, show, openSheet, t, sounds: [],
     // A room's lobby drawn from given people, without a network.
     lobby(code, people, settings) {
-      app.session = { kind: 'host', code, host: { room: () => ({ mode: 'lobby', game: 0, settings, max: MAX_PEOPLE, people }), settings }, controls: () => false, leave() {} };
-      show('lobby'); paintLobby();
+      app.session = { kind: 'host', code, host: { room: () => ({ mode: 'lobby', game: 0, settings, max: MAX_PEOPLE, people }), settings }, controls: () => false, auto: () => false, leave() {} };
+      clearTable(); show('lobby'); paintLobby();
     },
   });
-  if (stage) sfx.onPlay(name => globalThis.__bozo.sounds.push([name, Math.round(performance.now())]));
+  if (stage) sfx.onPlay((name, ...args) => globalThis.__bozo.sounds.push([name, Math.round(performance.now()), ...args]));
 
   show('title');
   const invited = params.get('sala');

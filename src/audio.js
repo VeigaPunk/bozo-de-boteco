@@ -96,7 +96,7 @@ let listener = null;
 export function onPlay(fn) { listener = fn; }
 
 export function play(name, ...args) {
-  if (listener) listener(name);
+  if (listener) listener(name, ...args);
   if (!ready() || ctx.state !== 'running') return;
   try { sounds[name]?.(...args); } catch { /* sound is never worth an error */ }
 }
