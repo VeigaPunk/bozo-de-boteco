@@ -46,7 +46,10 @@ final class BozoDeBotecoUITests: XCTestCase {
     @MainActor
     func test2PlayLeaveAndResume() throws {
         var app = launch(reset: true)
-        try waitForButton(app, "Play against the house", timeout: 60).tap()
+        let play = try waitForButton(app, "Play against the house", timeout: 60)
+        // The splash lies over the title for a moment more and takes the taps meant for it.
+        try require("the launch splash to fade out", 15) { !app.descendants(matching: .any)["splash"].exists }
+        play.tap()
         let start = try waitForButton(app, "Start", timeout: 20)
         settle(1)
         shot("02-setup")
@@ -99,7 +102,10 @@ final class BozoDeBotecoUITests: XCTestCase {
     func test3Room() throws {
         let e2e = Self.dir("BZ_E2E_DIR")
         let app = launch(reset: true)
-        try waitForButton(app, "Create room", timeout: 60).tap()
+        let create = try waitForButton(app, "Create room", timeout: 60)
+        // The splash lies over the title for a moment more and takes the taps meant for it.
+        try require("the launch splash to fade out", 15) { !app.descendants(matching: .any)["splash"].exists }
+        create.tap()
         let open = try waitForButton(app, "Open the room", timeout: 20)
         let name = app.textFields.firstMatch
         try require("the name field", 10) { name.exists }
