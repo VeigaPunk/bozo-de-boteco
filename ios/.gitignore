@@ -1,0 +1,8 @@
+/build/
+/Web/
+/BozoDeBoteco.xcodeproj/
+/ci/node_modules/
+DerivedData/
+*.xcresult
+.DS_Store
+__pycache__/

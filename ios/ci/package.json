@@ -1,0 +1,6 @@
+{
+  "name": "bozo-de-boteco-ios-ci",
+  "private": true,
+  "type": "module",
+  "dependencies": { "playwright": "1.65.2" }
+}
