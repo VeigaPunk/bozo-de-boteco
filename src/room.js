@@ -22,6 +22,8 @@ export const LIMITS = {
   strikes: 200,          // rate-limited messages before the host drops the connection
   silenceMs: 12000,      // no message for this long: the other side is gone
   pingMs: 3000,          // keep-alive interval when nothing else was sent
+  pendingPorts: 16,      // most connections allowed to sit without saying hello ...
+  helloMs: 9000,         // ... and how long they have to say it
 };
 
 const GUEST_TYPES = new Set(['hello', 'name', 'act', 'ping', 'bye']);
@@ -190,8 +192,9 @@ export function createHost({ hostName, settings, now, random = Math.random, toke
     get closed() { return closed; },
     attach(channel) {
       const t = now();
-      const port = { channel, member: null, dead: closed, tokens: LIMITS.burst, refillAt: t, strikes: 0, lastHeard: t, lastSent: t, lastRoom: '' };
+      const port = { channel, member: null, dead: closed, tokens: LIMITS.burst, refillAt: t, strikes: 0, bornAt: t, lastHeard: t, lastSent: t, lastRoom: '' };
       if (closed) { try { channel.send(msg('refuse', { reason: 'closed' })); channel.close(); } catch { /* ignore */ } }
+      else if ([...ports].filter(p => !p.member).length >= LIMITS.pendingPorts) refuse(port, 'full');
       else ports.add(port);
       return { receive: text => receive(port, text), drop: () => drop(port) };
     },
@@ -200,6 +203,8 @@ export function createHost({ hostName, settings, now, random = Math.random, toke
       if (closed) return;
       const t = now();
       for (const port of [...ports]) {
+        // A connection that never said hello gets no keep-alives and only a short grace period, whatever it sends.
+        if (!port.member) { if (t - port.bornAt > LIMITS.helloMs) drop(port); continue; }
         if (t - port.lastHeard > LIMITS.silenceMs) drop(port);
         else if (t - port.lastSent > LIMITS.pingMs) sendTo(port, msg('ping', {}));
       }

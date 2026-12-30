@@ -168,6 +168,44 @@ await test('silence ends the connection on both sides', async () => {
   assert.deepEqual(w.host.room().people.map(p => p.name), ['Ana']);
 });
 
+await test('unauthenticated connections are capped and dropped on a deadline despite pings', async () => {
+  const w = world();
+  const extra = [];
+  let pings = 0, closed = 0;
+  for (let i = 0; i < R.LIMITS.pendingPorts + 5; i++) {
+    const ch = { send(text) { if (JSON.parse(text).t === 'ping') pings++; }, close() { closed++; } };
+    extra.push(w.host.attach(ch));
+  }
+  assert.equal(closed, 5, 'connections above the pending cap are refused and closed');
+  for (let round = 0; round < 2; round++) {
+    w.advance(3500);
+    for (const p of extra) p.receive(JSON.stringify({ v: 1, t: 'ping' }));
+    w.host.pump();
+  }
+  assert.equal(pings, 0, 'no keep-alive pings are sent to connections that never said hello');
+  w.advance(R.LIMITS.helloMs - 2 * 3500 + 1);
+  w.host.pump();
+  assert.equal(closed, R.LIMITS.pendingPorts + 5, 'pending connections expire by bornAt even when they keep sending pings');
+});
+
+await test('the host can return from a finished table to the lobby and start again', async () => {
+  const w = world({ bots: 1, baixo: false });
+  const { guest } = w.join('Bia');
+  await settle();
+  assert.equal(w.host.start(), true);
+  await settle();
+  assert.equal(guest.status, 'table');
+  assert.equal(w.host.toLobby(), true);
+  await settle();
+  assert.equal(guest.status, 'lobby');
+  assert.equal(guest.room.table, null);
+  assert.deepEqual(guest.room.settings.bots, 1);
+  assert.equal(w.host.start(), true);
+  await settle();
+  assert.equal(guest.status, 'table');
+  assert.ok(guest.room.table.seats.length >= 2);
+});
+
 await test('closing the room tells the guests', async () => {
   const w = world();
   const { guest } = w.join('Bia');

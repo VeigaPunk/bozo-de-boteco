@@ -5,7 +5,7 @@ import * as sfx from './audio.js';
 import { createHost, createGuest, parseRoomCode, botsFor, botName, cleanSettings, MAX_PEOPLE } from './room.js';
 import { hostRoom, joinRoom, inviteLink, roomsSupported } from './net.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const SITE = 'https://veigapunk.github.io/bozo-de-boteco/';
 const PACKAGE = 'io.github.veigapunk.bozo';
 const AFFILIATE = 'https://go.open-design.ai/?utm_source=affiliate&utm_medium=creator&utm_campaign=affiliate_evergreen&utm_content=aff_043&ref=88c238593f8e430784a0777a6ea27868';
@@ -13,6 +13,8 @@ const AFFILIATE = 'https://go.open-design.ai/?utm_source=affiliate&utm_medium=cr
 const el = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// A clock that never runs backwards, so room timers and rate limits survive clock corrections.
+const monoNow = () => (globalThis.performance?.now ? globalThis.performance.now() : Date.now());
 const nativeHost = globalThis.BozoHost && typeof globalThis.BozoHost.share === 'function' ? globalThis.BozoHost : null;
 const params = new URLSearchParams(location.search);
 const stage = params.has('palco');            // the showcase stage: dice can be set from outside, nothing is saved
@@ -65,10 +67,23 @@ let heldSent = null;  // the holds a guest last asked for, until the host's tabl
 // ---------------------------------------------------------------- small pieces of the page
 
 function show(screen) {
+  const active = document.activeElement, from = active?.closest('.screen');
   app.screen = screen;
   el('app').dataset.screen = screen;
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== screen;
+  if (from && from.id !== screen) {
+    const h = el(screen).querySelector('h2, h1');
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }
   if (screen === 'title') paintTitle();
+}
+
+// Rebuilds a list without losing keyboard focus on a control inside it.
+function setHtml(box, html) {
+  const active = document.activeElement;
+  const attr = box.contains(active) && ['data-bots', 'data-opt', 'data-kind', 'data-remove', 'data-i'].find(k => active.hasAttribute(k));
+  box.innerHTML = html;
+  if (attr) box.querySelector(`[${attr}="${active.getAttribute(attr)}"]`)?.focus({ preventScroll: true });
 }
 
 function toast(text, ms = 1800) {
@@ -176,25 +191,25 @@ function openSetup(mode) {
   show('setup');
 }
 
-function optsHtml(opts, { bots = null, locked = false } = {}) {
+function optsHtml(opts, { bots = null, locked = false, minBots = 0, maxBots = MAX_PEOPLE - 1 } = {}) {
   const dis = locked ? ' disabled' : '';
   const row = (key, title, hint) => `<label class="opt"><input type="checkbox" data-opt="${key}"${opts[key] ? ' checked' : ''}${dis}><span><b>${esc(title)}</b><small>${esc(hint)}</small></span></label>`;
-  const stepper = bots === null ? '' : `<div class="opt stepper"><span><b>${esc(t('optBots'))}</b></span><div><button class="step" data-bots="-1" aria-label="${esc(t('fewerBots'))}"${dis || (bots <= 0 ? ' disabled' : '')}>−</button><output aria-live="polite">${bots}</output><button class="step" data-bots="1" aria-label="${esc(t('moreBots'))}"${dis || (bots >= MAX_PEOPLE - 1 ? ' disabled' : '')}>+</button></div></div>`;
+  const stepper = bots === null ? '' : `<div class="opt stepper"><span><b>${esc(t('optBots'))}</b></span><div><button class="step" data-bots="-1" aria-label="${esc(t('fewerBots'))}"${dis || (bots <= minBots ? ' disabled' : '')}>−</button><output aria-live="polite">${bots}</output><button class="step" data-bots="1" aria-label="${esc(t('moreBots'))}"${dis || (bots >= maxBots ? ' disabled' : '')}>+</button></div></div>`;
   return stepper + row('baixo', t('optBaixo'), t('optBaixoHint')) + row('generalWins', t('optGeneral'), t('optGeneralHint'));
 }
 
 function paintSetup() {
   const s = app.setup;
   el('setup-h').textContent = t(s.mode === 'solo' ? 'setupSolo' : 'setupMesa');
-  el('setup-seats').innerHTML = s.seats.map((x, i) => `
+  setHtml(el('setup-seats'), s.seats.map((x, i) => `
     <li class="${x.kind}">
       <span class="n">${i + 1}</span>
       <input data-i="${i}" maxlength="${L.NAME_MAX}" value="${esc(x.name)}" aria-label="${esc(t('seatName', { n: i + 1 }))}" autocomplete="off" enterkeyhint="done">
       <button class="kind" data-kind="${i}">${esc(t(x.kind === 'bot' ? 'house' : 'person'))}</button>
       <button class="icon remove" data-remove="${i}" aria-label="${esc(t('remove', { name: x.name || i + 1 }))}"${s.seats.length <= L.MIN_SEATS ? ' disabled' : ''}></button>
-    </li>`).join('');
+    </li>`).join(''));
   el('setup-add').hidden = s.seats.length >= L.MAX_SEATS;
-  el('setup-opts').innerHTML = optsHtml(s.opts);
+  setHtml(el('setup-opts'), optsHtml(s.opts));
   const anyone = s.seats.some(x => x.kind === 'human');
   el('setup-start').disabled = !anyone;
   el('setup-start').textContent = t(anyone ? 'start' : 'needPerson');
@@ -252,8 +267,8 @@ async function openRoom() {
   prefs.name = name; savePrefs();
   const note = el('join-note'), go = el('join-go');
   const mine = ++roomTry;
-  go.disabled = true; note.textContent = t('opening');
-  const host = createHost({ hostName: name, settings: { bots: 0, ...prefs.opts }, now: () => Date.now(), random });
+  go.disabled = true; note.classList.add('busy'); note.textContent = t('opening');
+  const host = createHost({ hostName: name, settings: { bots: 0, ...prefs.opts }, now: monoNow, random });
   try {
     const net = await hostRoom({ attach: ch => host.attach(ch) });
     // Back was pressed while the room was opening: nobody is waiting for it any more.
@@ -275,28 +290,28 @@ async function openRoom() {
       if (room.mode === 'table') {
         if (room.game !== game) { game = room.game; enter(session, host.state); }
         else push(host.state);
-      } else { game = room.game; clearTable(); show('lobby'); paintLobby(); }
+      } else { game = room.game; if (app.screen !== 'lobby') closeSheet(); clearTable(); show('lobby'); paintLobby(); }
     };
     app.session = session;
     show('lobby'); paintLobby();
   } catch (e) {
-    if (mine === roomTry) note.textContent = failureText(e, 'host');
+    if (mine === roomTry) { note.classList.remove('busy'); note.textContent = failureText(e, 'host'); }
   } finally { if (mine === roomTry) go.disabled = false; }
 }
 
 async function enterRoom() {
   const parsed = parseRoomCode(el('join-code').value);
   const note = el('join-note'), go = el('join-go');
-  if (parsed.error) { note.textContent = t({ empty: 'errEmpty', link: 'errLink', format: 'errFormat' }[parsed.error]); return; }
+  if (parsed.error) { note.classList.remove('busy'); note.textContent = t({ empty: 'errEmpty', link: 'errLink', format: 'errFormat' }[parsed.error]); return; }
   const name = L.cleanName(el('join-name').value, lang() === 'pt' ? 'Visitante' : 'Guest');
   prefs.name = name; savePrefs();
   const mine = ++roomTry;
-  go.disabled = true; note.textContent = t('joining');
+  go.disabled = true; note.classList.add('busy'); note.textContent = t('joining');
   try {
     let guest = null;
     const channel = await joinRoom({ code: parsed.code, onText: text => guest?.receive(text), onClose: () => guest?.dropped() });
     if (mine !== roomTry) { channel.close(); return; }
-    guest = createGuest({ channel, name, resume: store.get(guestKey(parsed.code), null), now: () => Date.now() });
+    guest = createGuest({ channel, name, resume: store.get(guestKey(parsed.code), null), now: monoNow });
     const session = {
       kind: 'guest', guest, code: parsed.code,
       get state() { return guest.room?.table || null; },
@@ -317,13 +332,13 @@ async function enterRoom() {
       if (room.mode === 'table') {
         if (room.game !== game || !shown) { game = room.game; enter(session, room.table); }
         else push(room.table);
-      } else { game = room.game; clearTable(); show('lobby'); paintLobby(); }
+      } else { game = room.game; if (app.screen !== 'lobby') closeSheet(); clearTable(); show('lobby'); paintLobby(); }
     };
     app.session = session;
     guest.start();
     // "Entrando…" stays, with the button off, until the host's first answer puts the room on screen.
   } catch (e) {
-    if (mine === roomTry) { note.textContent = failureText(e, 'guest'); go.disabled = false; }
+    if (mine === roomTry) { note.classList.remove('busy'); note.textContent = failureText(e, 'guest'); go.disabled = false; }
   }
 }
 
@@ -359,18 +374,17 @@ function paintLobby() {
   if (!room) return;
   const isHost = s.kind === 'host';
   el('lobby-code').textContent = s.code;
-  const bots = botsFor(room.people.filter(p => p.connected).length, room.settings.bots);
+  const people = room.people.filter(p => p.connected).length, bots = botsFor(people, room.settings.bots);
   el('lobby-people').innerHTML = room.people.map(p => `
     <li class="human${p.connected ? '' : ' gone'}"><span class="n">${p.host ? '★' : '•'}</span><span class="who">${esc(p.name)}</span>
     <span class="tags">${p.you ? `<i>${esc(t('you'))}</i>` : ''}${p.host ? `<i>${esc(t('hostTag'))}</i>` : ''}${p.connected ? '' : `<i>${esc(t('awayTag'))}</i>`}</span></li>`).join('')
     + Array.from({ length: bots }, (_, i) => `<li class="bot"><span class="n">⚄</span><span class="who">${esc(botName(i))}</span><span class="tags"><i>${esc(t('house'))}</i></span></li>`).join('');
-  el('lobby-opts').innerHTML = optsHtml(room.settings, { bots: room.settings.bots, locked: !isHost });
+  setHtml(el('lobby-opts'), optsHtml(room.settings, { bots, minBots: botsFor(people, 0), maxBots: MAX_PEOPLE - people, locked: !isHost }));
   const hostName = room.people.find(p => p.host)?.name || '';
-  const enough = room.people.filter(p => p.connected).length + bots >= L.MIN_SEATS;
   const start = el('lobby-start');
   start.textContent = isHost ? t('startTable') : t('waitHost', { name: hostName });
-  start.disabled = !isHost || !enough;
-  el('lobby-note').textContent = isHost && !enough ? t('needTwo') : '';
+  start.disabled = !isHost;
+  el('lobby-note').textContent = '';
 }
 
 function openJoin(mode, code = '') {
@@ -382,13 +396,32 @@ function openJoin(mode, code = '') {
   el('join-code-field').hidden = mode === 'host';
   el('join-name').value = prefs.name || '';
   el('join-code').value = code;
+  el('join-note').classList.remove('busy');
   el('join-note').textContent = '';
+  const ua = navigator.userAgent;
+  const android = /Android/i.test(ua);
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const link = el('join-open-app');
-  link.hidden = !(mode === 'join' && code && !nativeHost && /Android/i.test(navigator.userAgent));
+  link.hidden = !(mode === 'join' && code && !nativeHost && (android || ios));
+  link.onclick = null;
   if (!link.hidden) {
-    link.href = /Chrome\/\d/.test(navigator.userAgent) && !/Firefox/i.test(navigator.userAgent)
+    link.href = android && /Chrome\/\d/.test(ua) && !/Firefox/i.test(ua)
       ? `intent://entrar?sala=${code}#Intent;scheme=bozo;package=${PACKAGE};S.browser_fallback_url=${encodeURIComponent(SITE + 'app/?sala=' + code + '#sem-app')};end`
       : 'bozo://entrar?sala=' + code;
+    if (ios) {
+      // Safari shows an "invalid address" alert when no app takes bozo://; come back to the invite either way.
+      link.onclick = () => {
+        let left = false;
+        const gone = () => { left = true; };
+        addEventListener('pagehide', gone, { once: true });
+        addEventListener('blur', gone, { once: true });
+        setTimeout(() => {
+          removeEventListener('pagehide', gone);
+          removeEventListener('blur', gone);
+          if (!left && document.visibilityState === 'visible') location.replace('?sala=' + encodeURIComponent(code));
+        }, 1600);
+      };
+    }
   }
   show('join');
   if (!prefs.name) el('join-name').focus({ preventScroll: true });
@@ -418,6 +451,7 @@ function paint() {
   if (!s || app.screen !== 'table') return;
   const turn = s.turn, view = app.viewSeat ?? turn;
   const mine = myTurn(s), live = mine && !busy && !pending;
+  const spectating = app.session.kind === 'guest' && !s.seats.some(x => x.kind === 'human' && x.id === app.session.guest.id);
   el('round').textContent = t('round', { n: L.roundOf(s) });
 
   el('seats').innerHTML = s.seats.map((x, i) => `
@@ -429,7 +463,7 @@ function paint() {
   const seat = s.seats[view];
   const options = view === turn && live ? L.optionsFor(s) : {};
   if (app.pick && !(app.pick in options)) app.pick = null;
-  el('card-whose').textContent = app.session.controls(view) && mineCount(s) === 1 ? t('cardYours') : t('cardOf', { name: seat.name });
+  el('card-whose').textContent = spectating ? t('watching') : app.session.controls(view) && mineCount(s) === 1 ? t('cardYours') : t('cardOf', { name: seat.name });
   el('card-total').textContent = L.totalOf(seat.card);
   el('card').classList.toggle('peek', view !== turn);
   for (const b of document.querySelectorAll('#card .box')) {
@@ -438,7 +472,7 @@ function paint() {
     b.className = 'box' + (open ? ' open' : ' filled') + (v === 0 ? ' scratched' : '') + (offer ? ' offer' : '') + (offer && pts === 0 ? ' zero' : '')
       + (app.pick === key ? ' picked' : '') + (fresh === key && view === s.last?.seat ? ' fresh' : '')
       + (L.COMBOS.includes(key) && pts > 0 && pts % 10 === 5 ? ' boca' : '');
-    b.querySelector('.bv').textContent = pts ? pts : '';
+    b.querySelector('.bv').textContent = pts === null || v === 0 ? '' : String(pts);
     b.querySelector('.tag').textContent = b.classList.contains('boca') ? t('deBoca') : '';
     b.setAttribute('aria-label', BOX_NAMES[key] + (v === 0 ? ': ' + t('boxScratched') : pts !== null ? ': ' + pts : ''));
     b.setAttribute('aria-pressed', String(app.pick === key));
@@ -485,6 +519,7 @@ function paint() {
     const x = s.seats[turn];
     status = t('turnOf', { name: x.name }) + (s.throws ? ' · ' + t('throwN', { n: s.throws }) : '');
   }
+  if (spectating) status = t('spectatingNext');
   el('status').textContent = status;
   el('mesa').dataset.throws = s.cup ? 1 : s.throws;
   const set = (btn, spec) => {
@@ -497,9 +532,10 @@ function paint() {
   };
   set(main, m); set(alt, a);
   el('actions').classList.toggle('single', !!m && !a);
-  waiting.hidden = mine && !fresh;
+  waiting.hidden = spectating ? false : mine && !fresh;
   waiting.textContent = '';
-  if (!mine && !fresh && s.phase === 'play') {
+  if (spectating) waiting.textContent = t('spectatingNext');
+  else if (!mine && !fresh && s.phase === 'play') {
     const x = s.seats[turn];
     waiting.textContent = t(x.kind === 'bot' || x.away ? 'thinking' : 'waitingFor', { name: x.name });
   }
@@ -513,7 +549,7 @@ function act(action) {
   // A guest's table only changes when the host answers. Until then a second tap must not turn into a second
   // throw, and taps on two dice in a row must both count.
   if (!app.session.act(action)) return;
-  if (action.type === 'hold') { heldSent = { turn: shown.turn, throws: shown.throws, held: [...action.held], at: Date.now() }; return; }
+  if (action.type === 'hold') { heldSent = { turn: shown.turn, throws: shown.throws, held: [...action.held], at: monoNow() }; return; }
   pending = { timer: setTimeout(() => { pending = null; paint(); }, 2500) };
   paint();
 }
@@ -521,7 +557,7 @@ function act(action) {
 // The holds to start from when a die is tapped: for a guest, the ones just asked for if the host has not answered yet.
 function heldNow() {
   const h = heldSent;
-  if (h && shown && h.turn === shown.turn && h.throws === shown.throws && Date.now() - h.at < 2000) return h.held;
+  if (h && shown && h.turn === shown.turn && h.throws === shown.throws && monoNow() - h.at < 2000) return h.held;
   return shown.held;
 }
 
@@ -564,8 +600,7 @@ function settle() {
   if (!s || !session || s.phase !== 'play' || session.kind === 'guest') return;
   const seat = s.seats[s.turn];
   if (seat.kind !== 'bot' && !seat.away) return;
-  const next = L.botAction(s, () => 1);
-  const wait = stage ? 520 : { shake: 700, lift: 800, hold: 850, mark: 1100 }[next?.type] ?? 800;
+  const wait = stage ? 520 : s.cup ? 800 : s.throws === 0 ? 700 : s.throws >= 2 ? 1100 : 850;
   autoTimer = setTimeout(() => { if (app.session === session && !draining) session.auto(); }, wait);
 }
 
@@ -714,6 +749,7 @@ function paintOver() {
   const isGuest = session.kind === 'guest';
   again.textContent = isGuest ? t('waitHost', { name: session.guest.room?.people.find(p => p.host)?.name || '' }) : t('playAgain');
   again.disabled = isGuest;
+  el('over-lobby').hidden = session.kind !== 'host';
   el('over-leave').textContent = t(session.kind === 'host' ? 'closeRoom' : session.kind === 'guest' ? 'leaveRoom' : 'backToMenu');
   sfx.play(iWon || session.kind === 'mesa' || tie ? 'win' : 'lose');
   if (session.kind === 'solo' || session.kind === 'mesa') store.del('table');
@@ -837,6 +873,9 @@ function wire() {
   el('join-go').onclick = () => (app.joinMode === 'host' ? openRoom() : enterRoom());
   el('join-name').addEventListener('keydown', e => { if (e.key === 'Enter') (app.joinMode === 'host' ? el('join-go') : el('join-code')).focus(); });
   el('join-code').addEventListener('keydown', e => { if (e.key === 'Enter') el('join-go').click(); });
+  for (const input of [el('join-code'), el('join-name')]) input.addEventListener('input', () => {
+    if (!el('join-go').disabled) el('join-note').textContent = '';
+  });
 
   const invite = () => t('inviteText', { link: inviteLink(app.session.code), code: app.session.code });
   el('lobby-share').onclick = e => shareText(invite(), e.currentTarget);
@@ -847,7 +886,10 @@ function wire() {
   });
   el('lobby-opts').addEventListener('click', e => {
     const b = e.target.closest('[data-bots]'), s = app.session;
-    if (b && s?.kind === 'host') s.host.setSettings({ ...s.host.settings, bots: Math.max(0, Math.min(MAX_PEOPLE - 1, s.host.settings.bots + +b.dataset.bots)) });
+    if (!b || b.disabled || s?.kind !== 'host') return;
+    const people = s.host.room().people.filter(p => p.connected).length;
+    const bots = botsFor(people, s.host.settings.bots);
+    s.host.setSettings({ ...s.host.settings, bots: Math.max(botsFor(people, 0), Math.min(MAX_PEOPLE - people, bots + +b.dataset.bots)) });
   });
   el('lobby-start').onclick = () => { if (app.session?.kind === 'host') app.session.host.start(); };
 
@@ -878,6 +920,7 @@ function wire() {
   el('cup').onclick = () => { if (shown?.cup) act({ type: 'lift' }); else act({ type: 'shake' }); };
 
   el('over-again').onclick = () => app.session?.again();
+  el('over-lobby').onclick = () => { if (app.session?.kind === 'host') app.session.host.toLobby(); };
   el('over-cards').onclick = () => { if (shown) openSheet('placar', t('scores'), placarHtml(shown)); };
   el('over-share').onclick = e => shareText(resultText(), e.currentTarget);
   el('over-leave').onclick = () => (app.session?.kind === 'host' || app.session?.kind === 'guest' ? askLeave() : leave());

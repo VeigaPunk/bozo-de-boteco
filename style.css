@@ -55,6 +55,8 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 .tiny a { color: inherit; }
 .note { min-height: 1.35em; font-weight: 700; color: var(--vermelho); text-align: center; text-wrap: balance; }
 .note:not(:empty) { padding: 8px 12px; background: var(--papel); border: 2px solid var(--vermelho); border-radius: 12px; }
+.note.busy { color: var(--tinta); }
+.note.busy:not(:empty) { border-color: var(--tinta); }
 
 /* ---------------------------------------------------------------- buttons */
 
@@ -233,12 +235,11 @@ h3 { font-size: 13px; letter-spacing: .04em; margin-top: 8px; opacity: .8; }
 .general-row .bn { top: 50%; left: 14px; right: auto; transform: translateY(-50%); font-size: 13px; }
 .box .bv { font: 700 clamp(30px, 6.2dvh, 44px)/.9 var(--hand); color: var(--tinta); transform: rotate(-3deg); }
 .box.offer .bv { color: var(--lapis); }
-.box.offer.zero::after { border-color: transparent; }
 .box.picked.zero .x { display: block; opacity: .5; }
 .box.offer { cursor: pointer; }
 .box.offer::after { content: ''; position: absolute; inset: 5px 6px; border-radius: 9px; border: 2px dashed rgba(141, 135, 123, .6); }
 .grid .box.offer::after { inset: 10px 6px 4px; }
-.grid .box.offer:not(.zero):not(.picked) .bn { left: 50%; right: auto; transform: translateX(-50%); padding: 0 5px; background: var(--papel); z-index: 1; }
+.grid .box.offer:not(.picked) .bn { left: 50%; right: auto; transform: translateX(-50%); padding: 0 5px; background: var(--papel); z-index: 1; }
 .box.offer:active { background: rgba(255, 213, 90, .5); }
 .box.picked::after { border: 0; inset: 16% 6% 10%; background: var(--amarelo-luz); border-radius: 30% 12% 24% 10% / 40% 30% 46% 34%; transform: rotate(-2deg); z-index: -1; opacity: .95; }
 .box.picked { z-index: 0; }
