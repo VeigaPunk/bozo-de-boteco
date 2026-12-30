@@ -90,6 +90,7 @@ final class BozoDeBotecoUITests: XCTestCase {
         app = launch(reset: false)
         let saved = button(app, containing: "Resume game")
         try require("the saved game after the app was closed", 60) { saved.exists && saved.isHittable }
+        try require("the launch splash to fade out", 15) { !app.descendants(matching: .any)["splash"].exists }
         saved.tap()
         try require("the same table back", 20) { shows(app, "Round 2 of") }
         settle(1)
