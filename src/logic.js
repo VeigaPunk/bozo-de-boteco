@@ -237,11 +237,17 @@ export function sanitize(s) {
       last.dice = Array.isArray(l.dice) && l.dice.length === 5 && l.dice.every(d => isInt(d, 1, 6)) ? [...l.dice] : null;
     }
   }
+  const phase = s.phase === 'over' ? 'over' : 'play';
+  let winners = Array.isArray(s.winners) ? s.winners.filter(i => isInt(i, 0, n - 1)).slice(0, n) : [];
+  if (phase === 'over' && !winners.length) {
+    const best = Math.max(...seats.map(x => totalOf(x.card)));
+    winners = seats.flatMap((x, i) => (totalOf(x.card) === best ? [i] : []));
+  }
   return {
-    seats, opts: cleanOpts(s.opts), phase: s.phase === 'over' ? 'over' : 'play',
+    seats, opts: cleanOpts(s.opts), phase,
     turn: isInt(s.turn, 0, n - 1) ? s.turn : 0, throws: isInt(s.throws, 0, MAX_THROWS) ? s.throws : 0,
     cup: s.cup === true, baixo: s.baixo === true, dice, held,
     seq: isInt(s.seq, 0, 1e9) ? s.seq : 0, last,
-    winners: Array.isArray(s.winners) ? s.winners.filter(i => isInt(i, 0, n - 1)).slice(0, n) : [],
+    winners,
   };
 }

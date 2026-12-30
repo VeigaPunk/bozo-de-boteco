@@ -43,6 +43,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     /// The page's last room answer, "host CODE" / "guest CODE", or "" outside a room.
     private var room = ""
     private var inBackground = false
+    /// Briefly set on backgrounding while `room` may not have caught up with a room just opened: keeps probing
+    /// until the first answer says whether a room is really live, so a room without a known code is never kept.
+    private var backgroundCheck = false
     private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
     /// The web view's bottom edge: the screen's bottom, raised by the keyboard while one is up.
     private var keyboardConstraint: NSLayoutConstraint!
@@ -124,7 +127,11 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
            let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue,
            let window = view.window {
             let frame = view.convert(end, from: window.screen.coordinateSpace)
-            overlap = max(0, view.bounds.maxY - frame.minY)
+            // Only a keyboard docked along the bottom and spanning the view shrinks it: a floating iPad
+            // keyboard mid-screen would otherwise lift the web view to its top and leave a gap below.
+            if frame.maxY >= view.bounds.maxY - 4 && frame.width >= view.bounds.width - 4 {
+                overlap = max(0, view.bounds.maxY - frame.minY)
+            }
         }
         let inset = overlap < Self.minKeyboardHeight ? 0 : overlap
         Log.debug("keyboard: \(note.name.rawValue) overlap \(Int(overlap)) -> inset \(Int(inset))")
@@ -271,6 +278,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     func willEnterForeground() {
         inBackground = false
+        backgroundCheck = false
         endBackgroundTask()
         updateRoomWatch()
         server.ensureRunning()
@@ -278,8 +286,12 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     func didEnterBackground() {
         inBackground = true
-        if !room.isEmpty { beginBackgroundTask() }
+        // `room` comes from an asynchronous probe every 2 s, so a host that shares right after opening a room
+        // can background before it is set: check once more in the background before deciding there is no room.
+        if room.isEmpty, pageReady { backgroundCheck = true }
+        if !room.isEmpty || backgroundCheck { beginBackgroundTask() }
         updateRoomWatch()
+        if backgroundCheck { probeRoom() }
     }
 
     // MARK: - Invites
@@ -347,10 +359,10 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     // MARK: - Room watch (Android ROOM_PROBE + RoomService)
 
     /// Android asks the page every 2 s while the activity lives. Here the watch runs while the app is in front, and in
-    /// the background only while a room is live (so the background task ends with the room). It holds the
-    /// controller weakly and stops by itself when the controller goes.
+    /// the background only while a room is live or the opening-room check is still running (so the background task
+    /// ends with neither). It holds the controller weakly and stops by itself when the controller goes.
     private func updateRoomWatch() {
-        let wanted = !inBackground || !room.isEmpty
+        let wanted = !inBackground || !room.isEmpty || backgroundCheck
         guard wanted != roomWatchRunning else { return }
         roomWatchRunning = wanted
         roomWatch += 1
@@ -382,7 +394,15 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     }
 
     private func roomChanged(_ state: String) {
-        guard state != room else { return }
+        let checking = backgroundCheck
+        backgroundCheck = false
+        guard state != room else {
+            if checking {
+                if state.isEmpty { endBackgroundTask() }
+                updateRoomWatch()
+            }
+            return
+        }
         room = state
         if room.isEmpty {
             endBackgroundTask()
@@ -396,11 +416,18 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     /// iOS gives an app that just left the screen (about 30 s at most, at the system's discretion). It keeps the host's
     /// signalling socket and the WebRTC links up while the player sends the invite and comes straight back.
     private func beginBackgroundTask() {
-        guard backgroundTask == .invalid, !room.isEmpty else { return }
-        let parts = room.split(separator: " ")
-        let name = (parts.first == "host" ? "Hosting table " : "At table ") + (parts.last.map(String.init) ?? "")
+        guard backgroundTask == .invalid, !room.isEmpty || backgroundCheck else { return }
+        let name: String
+        if room.isEmpty {
+            name = "Checking table"
+        } else {
+            let parts = room.split(separator: " ")
+            name = (parts.first == "host" ? "Hosting table " : "At table ") + (parts.last.map(String.init) ?? "")
+        }
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            self?.backgroundCheck = false
             self?.endBackgroundTask()
+            self?.updateRoomWatch()
         }
     }
 
@@ -501,14 +528,15 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         let nsError = error as NSError
         // Only our own page is retried: a cancelled navigation or a link elsewhere must not reload the game.
         guard !(nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled),
-              let page = page, page.scheme == "http", page.host == "127.0.0.1", loadedPort != nil
+              let page = page, page.scheme == "http", page.host == "127.0.0.1",
+              loadedPort == page.port.map(UInt16.init)
         else { return }
         loadedPort = nil
         pageReady = false
         // Keep an invite the failed load carried.
         if pendingRoom == nil,
            let room = URLComponents(url: page, resolvingAgainstBaseURL: false)?.queryItems?
-               .first(where: { $0.name == "room" })?.value,
+               .first(where: { $0.name == "sala" })?.value,
            case .room(let code) = Invite.normalize(room) {
             pendingRoom = code
         }
@@ -547,6 +575,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         loadedPort = nil
         pageReady = false
         room = ""
+        backgroundCheck = false
         endBackgroundTask()
         updateRoomWatch()
         loadIfReady()

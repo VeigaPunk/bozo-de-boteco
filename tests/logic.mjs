@@ -168,6 +168,18 @@ test('a table from the wire is rebuilt and hostile fields are dropped', () => {
   assert.equal(L.sanitize(null), null);
 });
 
+test('an over table from the wire without winners gets the top scorers', () => {
+  const s = { ...two({}), phase: 'over', winners: [] };
+  s.seats[0].card = { ...s.seats[0].card, as: 12 };
+  s.seats[1].card = { ...s.seats[1].card, sena: 12 };
+  const c = L.sanitize(s);
+  assert.equal(c.phase, 'over');
+  assert.deepEqual(c.winners, [0, 1]);
+  s.seats[1].card.sena = 18;
+  s.winners = [99];
+  assert.deepEqual(L.sanitize(s).winners, [1]);
+});
+
 test('a player who left is played by the house', () => {
   let s = two({});
   s = L.setAway(s, 'b', true);
