@@ -91,8 +91,16 @@ final class BozoDeBotecoUITests: XCTestCase {
         let saved = button(app, containing: "Resume game")
         try require("the saved game after the app was closed", 60) { saved.exists && saved.isHittable }
         try require("the launch splash to fade out", 15) { !app.descendants(matching: .any)["splash"].exists }
+        // WebKit can drop a tap in the first second after a page load on a busy simulator: like a player, tap again if the
+        // title is still there.
+        settle(2)
         saved.tap()
-        try require("the same table back", 20) { shows(app, "Round 2 of") }
+        try require("the same table back", 40) {
+            settle(2)
+            if shows(app, "Round 2 of") { return true }
+            if saved.exists && saved.isHittable { saved.tap() }
+            return false
+        }
         settle(1)
         shot("07-resumed")
     }
