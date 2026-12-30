@@ -1,0 +1,21 @@
+{
+  "tag": "v1.0.1",
+  "title": "Bozó de Boteco 1.0.1",
+  "notes": "Instala por cima da versão anterior e mantém seus dados. Quem ficou na 1.0.0 continua jogando na mesma sala.\n\n*It installs over the version before and keeps your data. Friends still on 1.0.0 can play in the same room.*\n\n## Novidades / What is new\n\n- Depois do placar final, quem abriu a sala pode levar todo mundo de volta a ela, trocar as regras e jogar de novo. *After the final score, the host can take everyone back to the room, change the rules and play again.*\n- Quem entra com a partida em andamento é avisado de que está assistindo e joga a próxima. *Friends who come in during a game are told that they are watching and play the next one.*\n- O número de jogadores da casa na sala é o que está mesmo na mesa. *The number of house players in the room is the number that really sits at the table.*\n- Casas que valem zero mostram o 0 e podem ser riscadas. *Boxes worth nothing show a 0 and can be scratched.*\n- As jogadas da casa estão mais leves, e mudar o relógio do celular não derruba mais ninguém. *House turns are smoother, and changing the phone's clock no longer drops anyone.*\n- iPhone: o convite aberto no navegador oferece abrir o app, e o teclado flutuante do iPad não encolhe mais o jogo. *iPhone: an invitation opened in the browser offers the app, and a floating keyboard on the iPad no longer shrinks the game.*\n\n## iPhone\n\n`bozo-de-boteco-1.0.1.ipa` é a versão para iPhone e iPad, a partir do iOS 16.0. Instale com SideStore, AltStore ou Sideloadly, que assinam o app com o seu próprio Apple ID; com um Apple ID gratuito, é preciso renovar a cada 7 dias. Foi testada no simulador de iPhone, ainda não em um iPhone de verdade.\n\n*`bozo-de-boteco-1.0.1.ipa` is the iPhone and iPad version, for iOS 16.0 or later. Install it with SideStore, AltStore or Sideloadly, which sign it with your own Apple ID; with a free Apple ID it has to be refreshed every 7 days. It was tested on the iPhone simulator, not yet on a real iPhone.*\n\nSHA-256:\n- `bozo-de-boteco-1.0.1.apk`: `17adab794ea329da92f26f4439405aba986898f006f38387f31a1474a4847fcc`\n- `bozo-de-boteco-1.0.1.ipa`: `2f2b5c3167f20dc153622db23e6b07b10efd77f6186bcadea2f608545897f9aa`\n",
+  "files": [
+    {
+      "name": "bozo-de-boteco-1.0.1.apk",
+      "branch": "downloads",
+      "path": "bozo-de-boteco.apk",
+      "sha256": "17adab794ea329da92f26f4439405aba986898f006f38387f31a1474a4847fcc"
+    }
+  ],
+  "ipas": [
+    {
+      "run": 52815753255,
+      "artifact": "bozo-de-boteco-ipa",
+      "name": "bozo-de-boteco-1.0.1.ipa",
+      "sha256": "2f2b5c3167f20dc153622db23e6b07b10efd77f6186bcadea2f608545897f9aa"
+    }
+  ]
+}
