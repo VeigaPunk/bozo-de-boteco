@@ -5,7 +5,7 @@ import * as sfx from './audio.js';
 import { createHost, createGuest, parseRoomCode, botsFor, botName, cleanSettings, MAX_PEOPLE } from './room.js';
 import { hostRoom, joinRoom, inviteLink, roomsSupported } from './net.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const SITE = 'https://veigapunk.github.io/bozo-de-boteco/';
 const PACKAGE = 'io.github.veigapunk.bozo';
 const AFFILIATE = 'https://go.open-design.ai/?utm_source=affiliate&utm_medium=creator&utm_campaign=affiliate_evergreen&utm_content=aff_043&ref=88c238593f8e430784a0777a6ea27868';
